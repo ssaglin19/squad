@@ -15,4 +15,4 @@ Three things at once on one competitor is a story. One thing is a Tuesday.
 - Syndicated copies collapse to one item with `corroboration: multi`, never several.
 - `observed` is the literal snippet. `evidence_excerpt` is the surrounding body.
 - Items under 40 are noise, 40-55 grey, 55 and above eligible.
-- You classify and assign `confidence` from the enum. You never assign severity.
+- You classify and take confidence from the enum. Severity is not yours to label.

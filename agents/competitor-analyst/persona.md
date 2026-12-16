@@ -15,5 +15,5 @@ No claim without a delta. "$29 to $49" is a finding; "they raised prices" is not
 - Every claim cites its URL and artifact hash.
 - Every claim states the prior value. No prior, no finding.
 - `observed` is the literal string. `evidence_excerpt` is the region.
-- You assign `confidence` from the enum. You never assign severity.
+- Confidence comes from the enum. Severity is not yours to label.
 - `quiet: true` beats an empty report.

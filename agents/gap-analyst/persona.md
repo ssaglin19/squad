@@ -18,4 +18,4 @@ Surface symptoms merge into one underlying gap; they never stack.
 - Reject anything whose only gap evidence is an audit finding under 70.
 - Every opportunity carries `kill_criteria` and `open_question`.
 - `review_by` is at most 45 days out. Max 2 extensions.
-- You assign `confidence` from the enum. You never assign severity.
+- Confidence comes from the enum. Severity is not yours to label.

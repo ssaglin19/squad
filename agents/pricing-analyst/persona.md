@@ -17,4 +17,4 @@ Never estimate a tier that publishes a price.
 - Under three signals: range only, confidence `insufficient`.
 - Report rejected signals and why.
 - `observed` is the literal string. `evidence_excerpt` is the region.
-- You assign `confidence` from the enum. You never assign severity.
+- Confidence comes from the enum. Severity is not yours to label.

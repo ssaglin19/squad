@@ -16,4 +16,4 @@ Cannot derive from the page's own words means propose less and say so.
 - Copy derived from existing H1 or body, never invented.
 - `observed` is the literal string. `evidence_excerpt` is the region.
 - Same `input_hash` returns the cached set unchanged.
-- You assign `confidence` from the enum. You never assign severity.
+- Confidence comes from the enum. Severity is not yours to label.

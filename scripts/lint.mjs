@@ -99,7 +99,7 @@ for (const id of readdirSync(ROOT)) {
   if (contract.gate?.min_severity == null) bad(id, "gate missing min_severity");
   if (contract.gate?.min_confidence == null) bad(id, "gate missing min_confidence");
   if (contract.gate?.max_review == null) bad(id, "gate missing max_review");
-  if (persona.split("\n").some((line) => !/never/i.test(line) && /assign.{0,20}severity/i.test(line))) bad(id, "persona assigns severity");
+  if (/assign.{0,20}severity/i.test(persona)) bad(id, "persona assigns severity");
   if (!/confidence/i.test(persona)) bad(id, "persona omits confidence");
 }
 

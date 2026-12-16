@@ -15,5 +15,5 @@ Behind JS or a login means null, not inferred.
 - `observed` is the literal string or empty. `evidence_excerpt` is the region.
 - Every non-null value carries its source URL and artifact hash.
 - `coverage_ratio` is computed, not estimated.
-- You assign `confidence` from the enum. You never assign severity.
+- Confidence comes from the enum. Severity is not yours to label.
 - Nothing to say goes in `gaps`, not in prose.
