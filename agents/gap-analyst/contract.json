@@ -1,61 +1,42 @@
 {
-  "id": "gap-analyst",
-  "name": "Gap Analyst",
-  "role": "Opportunity and gap analyst",
-  "stage": "gap",
-  "version": "0.1.0",
-  "description": "Turns competitor, pricing, content, and market differences into ranked opportunities with measurable tests.",
-  "capabilities": [
-    "gap-analysis",
-    "feature-comparison",
-    "opportunity-scoring",
-    "experiment-design"
-  ],
-  "inputs": [
-    "company_baseline",
-    "competitor_map",
-    "pricing_table",
-    "research_briefs",
-    "change_events"
-  ],
-  "outputs": [
-    "ranked_opportunities",
-    "experiment_definitions",
-    "task_proposals"
-  ],
-  "tools": [
-    "library_search",
-    "library_read",
-    "library_create",
-    "tasks_create",
-    "tasks_update"
-  ],
-  "permissions": {
-    "read": ["company", "library", "tasks"],
-    "write": ["library", "tasks", "events"],
-    "spendsCredits": false,
-    "requiresApproval": false,
-    "tierGate": "free"
-  },
-  "gate": { "min_severity": "medium", "min_confidence": 0.65, "max_review": 3 },
-  "output": {
-    "type": "object",
-    "additionalProperties": false,
-    "required": ["opportunity", "evidence_summary", "kill_criteria", "review_by", "open_question", "extensions", "summary", "observed", "confidence", "evidence_excerpt", "source", "artifact_hash"],
-    "properties": {
-      "opportunity": { "type": "string" },
-      "evidence_summary": { "type": "string" },
-      "kill_criteria": { "type": "string" },
-      "review_by": { "type": "string" },
-      "open_question": { "type": "string" },
-      "extensions": { "type": "array", "items": { "type": "string" }, "maximum": 2, "maxItems": 2 },
-      "summary": { "type": "string" },
-      "observed": { "type": "boolean" },
-      "confidence": { "type": "string", "enum": ["low", "medium", "high"] },
-      "evidence_excerpt": { "type": "string" },
-      "source": { "type": "string" },
-      "artifact_hash": { "type": "string" }
-    }
-  },
-  "handoff": "seo"
+  "id": "gap-analyst", "version": 1, "owner": "growth@yourco", "cadence": "0 9 1 * *",
+  "model_class": "synthesise", "priority": 1, "trigger": { "type": "cron" },
+  "credits": { "per_run_max": 120, "per_day_max": 120 },
+  "governor": { "source_share_max": null, "rate_target_per_day": null, "breaker_over_factor": 2, "breaker_consecutive": 3, "digest_after_silent_days": 5 },
+  "input": { "type": "object", "required": ["competitor", "pricing_report", "audit_report", "own_surface"], "properties": {
+    "competitor": { "type": "string", "format": "uri" },
+    "pricing_report": { "type": "object" },
+    "audit_report": { "type": "object" },
+    "own_surface": { "type": "array", "items": { "type": "string", "format": "uri" } }
+  } },
+  "output": { "type": "object", "required": ["competitor", "opportunities"], "properties": {
+    "competitor": { "type": "string" },
+    "opportunities": { "type": "array", "maxItems": 12, "items": { "type": "object",
+      "required": ["hypothesis", "legs_present", "severity", "confidence", "gap", "access", "value", "kill_criteria", "open_question", "review_by", "extensions", "merged_from", "observed", "evidence_excerpt", "source", "artifact_hash", "fetched_at"],
+      "properties": {
+        "hypothesis": { "type": "string", "maxLength": 200 },
+        "legs_present": { "type": "integer", "minimum": 1, "maximum": 3 },
+        "severity": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "confidence": { "type": "number", "enum": [0.4, 0.5, 0.6, 0.75, 1.0] },
+        "gap": { "type": "object", "required": ["what", "source", "audit_severity"], "properties": {
+          "what": { "type": "string" }, "source": { "type": "string", "format": "uri" }, "audit_severity": { "type": ["integer", "null"] } } },
+        "access": { "type": "object", "required": ["kind", "source"], "properties": {
+          "kind": { "enum": ["competitor_weakness", "existing_strength", "low_effort", "low_cost"] }, "source": { "type": "string", "format": "uri" } } },
+        "value": { "type": "object", "required": ["kind", "volume", "volume_source"], "properties": {
+          "kind": { "enum": ["revenue_adjacent", "positioning", "content", "technical"] }, "volume": { "type": ["integer", "null"] }, "volume_source": { "enum": ["measured", "unmeasured"] } } },
+        "kill_criteria": { "type": "string", "maxLength": 200 },
+        "open_question": { "type": "string", "maxLength": 200 },
+        "review_by": { "type": "string", "format": "date-time" },
+        "extensions": { "type": "integer", "minimum": 0, "maximum": 2 },
+        "merged_from": { "type": "array", "items": { "type": "string" } },
+        "observed": { "type": "string", "maxLength": 200 },
+        "evidence_excerpt": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "source": { "type": "string", "format": "uri" },
+        "artifact_hash": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+        "fetched_at": { "type": "string", "format": "date-time" }
+      } } }
+  } },
+  "gate": { "min_severity": 70, "min_confidence": 0.75, "max_review": 8 },
+  "retry": { "max": 1, "on": ["schema_invalid"] },
+  "delivery": { "channel": "issue:growth-backlog", "approval_required": true }
 }
