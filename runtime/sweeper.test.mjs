@@ -37,3 +37,20 @@ test("future review_by is skipped", async () => {
   assert.equal(results.length, 0);
   assert.equal(store.applied.length, 0);
 });
+
+test("opportunity past review_by retires when kill criteria are met", async () => {
+  const opp = { id: "o4", review_by: "2026-01-01T00:00:00Z", created_at: "2025-12-01T00:00:00Z" };
+  const store = makeStore([opp]);
+  const { results } = await sweepAll(store, async () => ({}), () => true, () => true, new Date("2026-01-02T00:00:00Z"));
+  assert.equal(results[0].action, "retire");
+  assert.equal(results[0].reason, "kill_criteria_met");
+  assert.equal(store.applied.length, 1);
+});
+
+test("opportunity past review_by reaffirms when it still holds", async () => {
+  const opp = { id: "o5", review_by: "2026-01-01T00:00:00Z", created_at: "2025-12-01T00:00:00Z", extensions: 0 };
+  const store = makeStore([opp]);
+  const { results } = await sweepAll(store, async () => ({}), () => false, () => true, new Date("2026-01-02T00:00:00Z"));
+  assert.equal(results[0].action, "reaffirm");
+  assert.equal(store.applied.length, 1);
+});

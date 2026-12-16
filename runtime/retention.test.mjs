@@ -4,6 +4,8 @@ import { put, get, index } from "./artifacts.mjs";
 import { sweepArtifacts, pinnedFrom } from "./retention.mjs";
 
 const daysAgo = (n) => new Date(Date.now() - n * 864e5);
+const nonce = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+const body = (label) => `<body>${label}-${nonce}</body>`;
 const backdate = (hash, n) => {
   const idx = index();
   const key = hash.slice(7);
@@ -13,15 +15,16 @@ const backdate = (hash, n) => {
 };
 
 test("expired artifact is archived and still retrievable", () => {
-  const h = put("<body>x</body>");
+  const b = body("x");
+  const h = put(b);
   backdate(h, 31);
   const r = sweepArtifacts();
   assert.equal(r.archived, 1);
-  assert.equal(get(h), "<body>x</body>");
+  assert.equal(get(h), b);
 });
 
 test("pinned artifact survives expiry", () => {
-  const h = put("<body>pinned</body>");
+  const h = put(body("pinned"));
   backdate(h, 60);
   const r = sweepArtifacts({ pinned: pinnedFrom([{ artifact_hash: h }]) });
   assert.equal(r.pinnedSkipped, 1);
@@ -29,7 +32,7 @@ test("pinned artifact survives expiry", () => {
 });
 
 test("archived artifact is deleted after the delete window", () => {
-  const h = put("<body>gone</body>");
+  const h = put(body("gone"));
   backdate(h, 200);
   sweepArtifacts();
   const key = h.slice(7);
@@ -40,7 +43,7 @@ test("archived artifact is deleted after the delete window", () => {
 });
 
 test("fresh artifact untouched", () => {
-  const h = put("<body>new</body>");
+  const h = put(body("new"));
   const r = sweepArtifacts();
   assert.equal(index()[h.slice(7)].state, "live");
   assert.equal(r.archived + r.deleted, 0);
