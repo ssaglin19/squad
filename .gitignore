@@ -2,4 +2,6 @@
 .artifacts/
 .outbox/
 .review-queue.jsonl
+.locks/
+.store/
 node_modules/

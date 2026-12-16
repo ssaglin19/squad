@@ -1,0 +1,8 @@
+# min hour dom mon dow  command
+0  5   * * 1-5  node cron/entry.mjs researcher
+0  6   * * 1    node cron/entry.mjs audit
+0  6   * * 3    node cron/entry.mjs seo
+0  7   * * 1-5  node cron/entry.mjs competitor-analyst
+0  8   * * 1    node cron/entry.mjs pricing-analyst
+0  9   1 * *    node cron/entry.mjs gap-analyst
+0  *   * * *    node cron/entry.mjs watcher

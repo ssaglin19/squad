@@ -63,3 +63,5 @@ export async function invokeAgent(contract, input, options = {}) {
 export function makeInvoke(options = {}) {
   return (contract, input) => invokeAgent(contract, input, options);
 }
+
+export const invoke = invokeAgent;
