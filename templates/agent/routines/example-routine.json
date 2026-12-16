@@ -1,0 +1,15 @@
+{
+  "name": "Daily check-in",
+  "prompt": "Review the company snapshot and handle the highest-value eligible work. Continue in-progress tasks, respond to actionable events, create or update tasks, and record the outcome. Do not start work that requires a missing approval or exceeds the budget.",
+  "schedule": {
+    "kind": "cron",
+    "cron": "0 9 * * *",
+    "timezone": "America/New_York"
+  },
+  "watch": null,
+  "enabled": true,
+  "max_runs_per_day": 4,
+  "budget": {
+    "max_cost_usd": 5
+  }
+}
