@@ -10,7 +10,7 @@ const log = (id, level, msg, extra = {}) =>
 
 const DEST_CAP = { deliver: Infinity, review: null, sheet: Infinity, drop: Infinity };
 
-export async function run(contract, input, invoke = invokeAgent, { dry = false } = {}) {
+export async function run(contract, input, invoke = invokeAgent, { dry = false, adapters = {} } = {}) {
   const id = contract.id;
   const inputChars = JSON.stringify(input).length;
 
@@ -56,13 +56,14 @@ export async function run(contract, input, invoke = invokeAgent, { dry = false }
     sheet: buckets.sheet.length, dropped: buckets.drop.length, est: a.est, actual,
   };
 
+  const channels = { ...ADAPTERS, ...adapters };
   const channel = contract.delivery.channel.split(":")[0];
-  const adapter = ADAPTERS[channel];
+  const adapter = channels[channel];
   if (delivered.length) {
     if (!adapter) throw new Error(`No adapter for channel: ${channel}`);
     await adapter(delivered, { contract });
   }
-  if (reviewItems.length) await ADAPTERS.review(reviewItems, { contract });
+  if (reviewItems.length) await channels.review(reviewItems, { contract });
 
   log(id, "info", "done", summary);
   return { summary, out };
