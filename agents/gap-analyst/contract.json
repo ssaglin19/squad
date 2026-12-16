@@ -3,17 +3,22 @@
   "model_class": "synthesise", "priority": 1, "trigger": { "type": "cron" },
   "credits": { "per_run_max": 120, "per_day_max": 120 },
   "governor": { "source_share_max": null, "rate_target_per_day": null, "breaker_over_factor": 2, "breaker_consecutive": 3, "digest_after_silent_days": 5 },
-  "input": { "type": "object", "required": ["competitor", "pricing_report", "audit_report", "own_surface"], "properties": {
-    "competitor": { "type": "string", "format": "uri" },
-    "pricing_report": { "type": "object" },
-    "audit_report": { "type": "object" },
+  "input": { "type": "object", "required": ["competitors", "own_surface"], "properties": {
+    "competitors": { "type": "array", "maxItems": 8, "items": { "type": "object",
+      "required": ["url", "pricing_report", "audit_report"],
+      "properties": {
+        "url": { "type": "string", "format": "uri" },
+        "pricing_report": { "type": "object" },
+        "audit_report": { "type": "object" }
+      } } },
     "own_surface": { "type": "array", "items": { "type": "string", "format": "uri" } }
   } },
   "output": { "type": "object", "required": ["competitor", "opportunities"], "properties": {
     "competitor": { "type": "string" },
     "opportunities": { "type": "array", "maxItems": 12, "items": { "type": "object",
-      "required": ["hypothesis", "legs_present", "severity", "confidence", "gap", "access", "value", "kill_criteria", "open_question", "review_by", "extensions", "merged_from", "observed", "evidence_excerpt", "source", "artifact_hash", "fetched_at"],
+      "required": ["competitor", "hypothesis", "legs_present", "severity", "confidence", "gap", "access", "value", "kill_criteria", "open_question", "review_by", "extensions", "merged_from", "observed", "evidence_excerpt", "source", "artifact_hash", "fetched_at"],
       "properties": {
+        "competitor": { "type": "string", "format": "uri" },
         "hypothesis": { "type": "string", "maxLength": 200 },
         "legs_present": { "type": "integer", "minimum": 1, "maximum": 3 },
         "severity": { "type": "integer", "minimum": 0, "maximum": 100 },
@@ -36,7 +41,7 @@
         "fetched_at": { "type": "string", "format": "date-time" }
       } } }
   } },
-  "gate": { "min_severity": 70, "min_confidence": 0.75, "max_review": 8 },
+  "gate": { "min_severity": 70, "min_confidence": 0.75, "max_review": 8, "max_per_competitor": 4 },
   "retry": { "max": 1, "on": ["schema_invalid"] },
   "delivery": { "channel": "issue:growth-backlog", "approval_required": true }
 }

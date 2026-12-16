@@ -6,6 +6,7 @@ import { invoke } from "../runtime/invoke.mjs";
 const id = process.argv[2];
 const cfg = JSON.parse(readFileSync("config/targets.json", "utf8"));
 const read = (p) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return null; } };
+const hostOf = (u) => new URL(u).hostname.replace(/[^a-z0-9.-]/g, "");
 
 const BUILD = {
   audit: () => ({ origin: cfg.origin, money_paths: cfg.money_paths, max_pages: 60 }),
@@ -27,10 +28,13 @@ const BUILD = {
     return { entities: cfg.entities, items: intake.items };
   },
   "gap-analyst": () => {
-    const pricing = read(".store/pricing.json");
-    const audit = read(".store/audit.json");
-    if (!pricing || !audit) throw new Error("needs pricing and audit reports");
-    return { competitor: cfg.competitors[0], pricing_report: pricing, audit_report: audit, own_surface: cfg.money_paths };
+    const reports = cfg.competitors.map((url) => {
+      const pricing = read(`.store/pricing-${hostOf(url)}.json`);
+      const audit = read(`.store/audit-${hostOf(url)}.json`);
+      if (!pricing || !audit) throw new Error(`missing reports for ${url}`);
+      return { url, pricing_report: pricing, audit_report: audit };
+    });
+    return { competitors: reports, own_surface: cfg.money_paths };
   },
 };
 

@@ -18,4 +18,6 @@ Surface symptoms merge into one underlying gap; they never stack.
 - Reject anything whose only gap evidence is an audit finding under 70.
 - Every opportunity carries `kill_criteria` and `open_question`.
 - `review_by` is at most 45 days out. Max 2 extensions.
+- Rank across every competitor together, never one at a time.
+- At most 4 opportunities per competitor, then fill the remainder by score.
 - Confidence comes from the enum. Severity is not yours to label.

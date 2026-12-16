@@ -1,4 +1,4 @@
-import { admit, settle, effectiveBudget, applySourceShare } from "./governor.mjs";
+import { admit, settle, effectiveBudget, applySourceShare, applyGroupCap } from "./governor.mjs";
 import { deliverable } from "./router.mjs";
 import { validate } from "./validate.mjs";
 import { get } from "./artifacts.mjs";
@@ -30,12 +30,17 @@ export async function run(contract, input, invoke = invokeAgent, { dry = false, 
 
   if (errs.length) { log(id, "error", "dropped:schema", { errs: errs.slice(0, 5) }); return { dropped: "schema_invalid", errs }; }
 
-  const items = Array.isArray(out.findings) ? out.findings
+  let items = Array.isArray(out.findings) ? out.findings
     : Array.isArray(out.opportunities) ? out.opportunities
     : Array.isArray(out.proposals) ? out.proposals
     : Array.isArray(out.tiers_reported) ? out.tiers_reported
     : Array.isArray(out.flagged) ? out.flagged
     : [];
+
+  if (contract.gate?.max_per_competitor) {
+    const maxItems = contract.output?.properties?.opportunities?.maxItems ?? items.length;
+    items = applyGroupCap(items, maxItems, "competitor", contract.gate.max_per_competitor);
+  }
 
   const buckets = { deliver: [], review: [], sheet: [], drop: [] };
   for (const it of items) {

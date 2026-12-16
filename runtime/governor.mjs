@@ -66,3 +66,14 @@ export function noteSource(s, source, noisy) {
   if (noisy) r.noisy += 1;
   if (r.runs >= 10 && r.noisy / r.runs > 0.9) r.sample = "weekly";
 }
+
+export function applyGroupCap(items, budget, key, perGroup) {
+  const counts = {};
+  const first = [];
+  const overflow = [];
+  for (const it of items) {
+    counts[it[key]] = (counts[it[key]] ?? 0) + 1;
+    (counts[it[key]] <= perGroup ? first : overflow).push(it);
+  }
+  return [...first, ...overflow].slice(0, budget);
+}
