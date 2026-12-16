@@ -25,6 +25,21 @@ host agent + skills (prompt code) + typed tools (MCP/API) + durable company stat
 ```text
 .
 ├── README.md
+├── package.json
+├── .github/workflows/lint.yml
+├── agents/
+│   ├── audit/{persona.md,contract.json}
+│   ├── researcher/{persona.md,contract.json}
+│   ├── competitor-analyst/{persona.md,contract.json}
+│   ├── pricing-analyst/{persona.md,contract.json}
+│   ├── watcher/{persona.md,contract.json}
+│   ├── gap-analyst/{persona.md,contract.json}
+│   └── seo/{persona.md,contract.json}
+├── runtime/
+│   ├── governor.mjs             # budget, tier, and approval gates
+│   └── router.mjs               # task-to-agent routing
+├── scripts/
+│   └── lint.mjs                 # structure and contract validation
 ├── docs/
 │   └── agent-template.md        # detailed architecture and implementation guide
 └── templates/
@@ -41,6 +56,27 @@ host agent + skills (prompt code) + typed tools (MCP/API) + durable company stat
         └── evals/
             └── golden-task.md
 ```
+
+## Included agent roles
+
+| Agent | Stage | Responsibility | Hands off to |
+|---|---|---|---|
+| `audit` | audit | Baseline website, offer, brand, and readiness findings | `researcher` |
+| `researcher` | research | Source-backed market and topic briefs | `competitor-analyst` |
+| `competitor-analyst` | competitor-analysis | Competitor discovery, profiles, positioning map | `pricing-analyst` |
+| `pricing-analyst` | pricing | Extract, normalize, and compare pricing | `gap-analyst` |
+| `watcher` | monitoring | Detect meaningful changes and create alerts | `gap-analyst` |
+| `gap-analyst` | gap | Rank gaps and define measurable opportunities | `seo` |
+| `seo` | seo | Keyword research, page audits, content briefs | `audit` |
+
+## Quick start
+
+```bash
+npm run lint
+node runtime/router.mjs researcher --capability market-research
+```
+
+The router scores contracts against a task's stage, capabilities, and prompt text. The governor evaluates spend, tier gates, destructive actions, and approval requirements before a task runs.
 
 ## The seven layers
 

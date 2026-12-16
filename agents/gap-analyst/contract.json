@@ -1,0 +1,41 @@
+{
+  "id": "gap-analyst",
+  "name": "Gap Analyst",
+  "role": "Opportunity and gap analyst",
+  "stage": "gap",
+  "version": "0.1.0",
+  "description": "Turns competitor, pricing, content, and market differences into ranked opportunities with measurable tests.",
+  "capabilities": [
+    "gap-analysis",
+    "feature-comparison",
+    "opportunity-scoring",
+    "experiment-design"
+  ],
+  "inputs": [
+    "company_baseline",
+    "competitor_map",
+    "pricing_table",
+    "research_briefs",
+    "change_events"
+  ],
+  "outputs": [
+    "ranked_opportunities",
+    "experiment_definitions",
+    "task_proposals"
+  ],
+  "tools": [
+    "library_search",
+    "library_read",
+    "library_create",
+    "tasks_create",
+    "tasks_update"
+  ],
+  "permissions": {
+    "read": ["company", "library", "tasks"],
+    "write": ["library", "tasks", "events"],
+    "spendsCredits": false,
+    "requiresApproval": false,
+    "tierGate": "free"
+  },
+  "handoff": "seo"
+}

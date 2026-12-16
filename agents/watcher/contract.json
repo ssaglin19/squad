@@ -1,0 +1,40 @@
+{
+  "id": "watcher",
+  "name": "Watcher",
+  "role": "Change monitor and alert triage agent",
+  "stage": "monitoring",
+  "version": "0.1.0",
+  "description": "Monitors watched pages, competitors, resources, and event streams, filters noise, and escalates actionable changes.",
+  "capabilities": [
+    "change-detection",
+    "event-monitoring",
+    "snapshot-diff",
+    "alert-triage"
+  ],
+  "inputs": [
+    "watched_resources",
+    "prior_snapshots",
+    "event_stream",
+    "company_policy"
+  ],
+  "outputs": [
+    "change_event",
+    "alert_record",
+    "updated_snapshot"
+  ],
+  "tools": [
+    "events_list",
+    "events_post",
+    "tasks_create",
+    "library_read",
+    "library_create"
+  ],
+  "permissions": {
+    "read": ["events", "library", "tasks"],
+    "write": ["events", "tasks", "alerts"],
+    "spendsCredits": false,
+    "requiresApproval": false,
+    "tierGate": "free"
+  },
+  "handoff": "gap-analyst"
+}

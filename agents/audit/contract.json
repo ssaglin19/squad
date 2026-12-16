@@ -1,0 +1,39 @@
+{
+  "id": "audit",
+  "name": "Audit Agent",
+  "role": "Company baseline auditor",
+  "stage": "audit",
+  "version": "0.1.0",
+  "description": "Builds a factual baseline of a company's website, offer, brand, and public surface with source-backed findings.",
+  "capabilities": [
+    "website-audit",
+    "brand-audit",
+    "offer-analysis",
+    "company-baseline"
+  ],
+  "inputs": [
+    "website_url",
+    "company_name",
+    "brand_assets",
+    "repository_metadata"
+  ],
+  "outputs": [
+    "company_profile",
+    "audit_findings",
+    "readiness_report"
+  ],
+  "tools": [
+    "company_get",
+    "company_brand_get",
+    "code_repository_get",
+    "library_create"
+  ],
+  "permissions": {
+    "read": ["company", "brand", "repository"],
+    "write": ["library"],
+    "spendsCredits": false,
+    "requiresApproval": false,
+    "tierGate": "free"
+  },
+  "handoff": "researcher"
+}

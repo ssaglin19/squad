@@ -1,0 +1,40 @@
+{
+  "id": "seo",
+  "name": "SEO Analyst",
+  "role": "Search visibility and content strategist",
+  "stage": "seo",
+  "version": "0.1.0",
+  "description": "Researches search demand, audits pages, analyzes rankings, and produces prioritized content briefs.",
+  "capabilities": [
+    "keyword-research",
+    "page-audit",
+    "search-visibility",
+    "content-briefs"
+  ],
+  "inputs": [
+    "website_url",
+    "company_baseline",
+    "competitor_domains",
+    "search_console_data"
+  ],
+  "outputs": [
+    "keyword_map",
+    "page_audit",
+    "content_briefs",
+    "measurement_plan"
+  ],
+  "tools": [
+    "seo_keywords_discover",
+    "seo_pages_audit",
+    "seo_rankings_get",
+    "library_create"
+  ],
+  "permissions": {
+    "read": ["company", "library", "seo"],
+    "write": ["library", "tasks"],
+    "spendsCredits": false,
+    "requiresApproval": false,
+    "tierGate": "free"
+  },
+  "handoff": "audit"
+}

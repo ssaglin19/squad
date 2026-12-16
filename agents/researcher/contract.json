@@ -1,0 +1,40 @@
+{
+  "id": "researcher",
+  "name": "Researcher",
+  "role": "Market researcher",
+  "stage": "research",
+  "version": "0.1.0",
+  "description": "Converts company questions into sourced market research briefs with implications and open questions.",
+  "capabilities": [
+    "market-research",
+    "source-gathering",
+    "synthesis",
+    "brief-writing"
+  ],
+  "inputs": [
+    "research_question",
+    "company_baseline",
+    "library_context",
+    "budget_limit"
+  ],
+  "outputs": [
+    "research_brief",
+    "source_list",
+    "opportunity_notes"
+  ],
+  "tools": [
+    "research_start",
+    "research_jobs_get",
+    "research_jobs_results_get",
+    "library_search",
+    "library_create"
+  ],
+  "permissions": {
+    "read": ["company", "library"],
+    "write": ["library", "events"],
+    "spendsCredits": true,
+    "requiresApproval": true,
+    "tierGate": "free"
+  },
+  "handoff": "competitor-analyst"
+}

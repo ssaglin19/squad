@@ -1,0 +1,39 @@
+{
+  "id": "competitor-analyst",
+  "name": "Competitor Analyst",
+  "role": "Competitive intelligence analyst",
+  "stage": "competitor-analysis",
+  "version": "0.1.0",
+  "description": "Discovers and profiles relevant competitors, maps positioning, and records evidence-backed differences.",
+  "capabilities": [
+    "competitor-discovery",
+    "competitor-profiling",
+    "positioning-analysis",
+    "market-mapping"
+  ],
+  "inputs": [
+    "company_baseline",
+    "research_brief",
+    "candidate_competitors",
+    "library_context"
+  ],
+  "outputs": [
+    "competitor_map",
+    "competitor_profiles",
+    "comparison_dimensions"
+  ],
+  "tools": [
+    "company_get",
+    "library_search",
+    "library_read",
+    "library_create"
+  ],
+  "permissions": {
+    "read": ["company", "library"],
+    "write": ["library", "events"],
+    "spendsCredits": false,
+    "requiresApproval": false,
+    "tierGate": "free"
+  },
+  "handoff": "pricing-analyst"
+}
