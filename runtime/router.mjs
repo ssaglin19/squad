@@ -1,134 +1,35 @@
-import { readdir, readFile } from 'node:fs/promises';
-import { join, dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+const DEST = {
+  "true,true": "deliver",
+  "true,false": "review",
+  "false,true": "sheet",
+  "false,false": "drop",
+};
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const DEFAULT_AGENTS_DIR = join(ROOT, 'agents');
-
-function normalize(value) {
-  return String(value ?? '').trim().toLowerCase();
+export function route(finding, gate) {
+  const sev = finding.severity >= gate.min_severity;
+  const conf = finding.confidence >= gate.min_confidence;
+  return DEST[`${sev},${conf}`];
 }
 
-function uniqueStrings(values) {
-  return [...new Set((Array.isArray(values) ? values : []).map(normalize).filter(Boolean))];
+export function checkEvidence(f, artifact) {
+  if (!artifact) return { ok: false, why: "artifact_missing" };
+  if (!f.evidence_excerpt) return { ok: false, why: "no_excerpt" };
+  if (!artifact.includes(f.evidence_excerpt)) return { ok: false, why: "excerpt_not_in_artifact" };
+  if (f.observed && !f.evidence_excerpt.includes(f.observed)) return { ok: false, why: "observed_not_in_excerpt" };
+  if (!f.observed && !f.expected) return { ok: false, why: "absence_needs_expected" };
+  return { ok: true };
 }
 
-export async function loadAgents(agentsDir = DEFAULT_AGENTS_DIR) {
-  const entries = await readdir(agentsDir, { withFileTypes: true });
-  const agents = [];
-
-  for (const entry of entries) {
-    if (!entry.isDirectory()) continue;
-    const contractPath = join(agentsDir, entry.name, 'contract.json');
-    const contract = JSON.parse(await readFile(contractPath, 'utf8'));
-    agents.push({
-      id: contract.id ?? entry.name,
-      dir: entry.name,
-      contract
-    });
-  }
-
-  return agents.sort((a, b) => a.id.localeCompare(b.id));
+export function deliverable(finding, gate, artifact) {
+  const ev = checkEvidence(finding, artifact);
+  const dest = route(finding, gate);
+  if (!ev.ok && dest === "deliver") return { dest: "review", evidence: ev };
+  return { dest, evidence: ev };
 }
 
-export function scoreAgent(agent, task = {}) {
-  const contract = agent.contract;
-  const taskCapabilities = uniqueStrings(task.capabilities);
-  const taskStage = normalize(task.stage ?? task.kind ?? task.type);
-  const taskAgent = normalize(task.agent ?? task.agentId);
-  const agentCapabilities = uniqueStrings(contract.capabilities);
-  const reasons = [];
-
-  let score = 0;
-
-  if (taskAgent && taskAgent === normalize(agent.id)) {
-    score += 1000;
-    reasons.push('explicit agent match');
-  }
-
-  if (taskStage && taskStage === normalize(contract.stage)) {
-    score += 100;
-    reasons.push(`stage match: ${contract.stage}`);
-  }
-
-  if (taskStage && normalize(contract.role).includes(taskStage)) {
-    score += 25;
-    reasons.push(`role match: ${taskStage}`);
-  }
-
-  const overlap = taskCapabilities.filter((capability) => agentCapabilities.includes(capability));
-  if (overlap.length > 0) {
-    score += overlap.length * 20;
-    reasons.push(`capability overlap: ${overlap.join(', ')}`);
-  }
-
-  const haystack = normalize([
-    contract.name,
-    contract.role,
-    contract.description,
-    ...contract.capabilities,
-    ...(contract.inputs ?? []),
-    ...(contract.outputs ?? [])
-  ].join(' '));
-
-  const tokens = uniqueStrings([
-    ...uniqueStrings(task.capabilities),
-    ...normalize(task.prompt ?? task.objective ?? '').split(/[^a-z0-9-]+/).filter((token) => token.length > 2)
-  ]);
-
-  const matches = tokens.filter((token) => haystack.includes(token));
-  if (matches.length > 0) {
-    score += Math.min(matches.length, 10) * 2;
-    reasons.push(`keyword overlap: ${matches.slice(0, 5).join(', ')}`);
-  }
-
-  return { score, reasons };
-}
-
-export function routeTask(task, agents) {
-  if (!Array.isArray(agents) || agents.length === 0) {
-    throw new Error('routeTask requires at least one loaded agent');
-  }
-
-  const ranked = agents
-    .map((agent) => ({ agent, ...scoreAgent(agent, task) }))
-    .sort((a, b) => b.score - a.score || a.agent.id.localeCompare(b.agent.id));
-
-  if (ranked[0].score <= 0) {
-    throw new Error(`No agent matched task: ${JSON.stringify(task)}`);
-  }
-
-  return ranked[0];
-}
-
-export async function route(task, agentsDir = DEFAULT_AGENTS_DIR) {
-  const agents = await loadAgents(agentsDir);
-  return routeTask(task, agents);
-}
-
-async function main() {
-  const [taskArg, ...rest] = process.argv.slice(2);
-  if (!taskArg) {
-    console.error('Usage: node runtime/router.mjs <agent-id|stage|prompt>');
-    process.exit(1);
-  }
-
-  const task = rest.includes('--capability')
-    ? { agent: taskArg, capabilities: rest.filter((value) => value !== '--capability') }
-    : { prompt: [taskArg, ...rest].join(' ') };
-
-  const result = await route(task);
-  console.log(JSON.stringify({
-    agent: result.agent.id,
-    score: result.score,
-    reasons: result.reasons,
-    contract: result.agent.contract
-  }, null, 2));
-}
-
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main().catch((error) => {
-    console.error(error.message);
-    process.exit(1);
-  });
+export function sweep(opp, current, matches, stillHolds) {
+  if (matches(opp.kill_criteria, current)) return { action: "retire", reason: "kill_criteria_met" };
+  if ((opp.extensions ?? 0) >= 2) return { action: "retire", reason: "extensions_exhausted" };
+  if (stillHolds(opp, current) && (opp.extensions ?? 0) === 0) return { action: "reaffirm" };
+  return { action: "extend", extensions: (opp.extensions ?? 0) + 1 };
 }
