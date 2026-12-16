@@ -1,0 +1,43 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { run } from "./run.mjs";
+import { put } from "./artifacts.mjs";
+
+const contract = {
+  id: "t", model_class: "extract", priority: 1,
+  credits: { per_run_max: 100, per_day_max: 100 },
+  gate: { min_severity: 70, min_confidence: 0.6, max_review: 2 },
+  retry: { max: 1, on: ["schema_invalid"] },
+  delivery: { channel: "slack:#x" },
+  output: { type: "object", required: ["findings"], properties: { findings: { type: "array", maxItems: 5, items: {
+    type: "object", required: ["severity", "confidence", "observed", "evidence_excerpt", "artifact_hash"],
+    properties: { severity: { type: "integer", minimum: 0, maximum: 100 },
+      confidence: { type: "number", enum: [0.4, 0.6] },
+      observed: { type: "string" }, evidence_excerpt: { type: "string" },
+      artifact_hash: { type: "string" } } } } } },
+};
+
+test("schema failure retries then drops", async () => {
+  let calls = 0;
+  const r = await run(contract, {}, async () => { calls++; return { findings: [{ severity: 90 }] }; }, { dry: true });
+  assert.equal(calls, 2);
+  assert.equal(r.dropped, "schema_invalid");
+});
+
+test("good output routes and delivers", async () => {
+  const hash = put("<body>No h1</body>");
+  const r = await run(contract, {}, async () => ({ findings: [
+    { severity: 90, confidence: 0.6, observed: "No h1", evidence_excerpt: "<body>No h1</body>", artifact_hash: hash },
+    { severity: 50, confidence: 0.6, observed: "No h1", evidence_excerpt: "<body>No h1</body>", artifact_hash: hash },
+  ] }), { dry: true });
+  assert.equal(r.summary.delivered, 1);
+  assert.equal(r.summary.sheet, 1);
+});
+
+test("missing artifact demotes to review", async () => {
+  const r = await run(contract, {}, async () => ({ findings: [
+    { severity: 90, confidence: 0.6, observed: "x", evidence_excerpt: "x", artifact_hash: "sha256:" + "0".repeat(64) },
+  ] }), { dry: true });
+  assert.equal(r.summary.review, 1);
+  assert.equal(r.summary.delivered, 0);
+});
