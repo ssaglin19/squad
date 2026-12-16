@@ -1,58 +1,36 @@
 {
-  "id": "seo",
-  "name": "SEO Analyst",
-  "role": "Search visibility and content strategist",
-  "stage": "seo",
-  "version": "0.1.0",
-  "description": "Researches search demand, audits pages, analyzes rankings, and produces prioritized content briefs.",
-  "capabilities": [
-    "keyword-research",
-    "page-audit",
-    "search-visibility",
-    "content-briefs"
-  ],
-  "inputs": [
-    "website_url",
-    "company_baseline",
-    "competitor_domains",
-    "search_console_data"
-  ],
-  "outputs": [
-    "keyword_map",
-    "page_audit",
-    "content_briefs",
-    "measurement_plan"
-  ],
-  "tools": [
-    "seo_keywords_discover",
-    "seo_pages_audit",
-    "seo_rankings_get",
-    "library_create"
-  ],
-  "permissions": {
-    "read": ["company", "library", "seo"],
-    "write": ["library", "tasks"],
-    "spendsCredits": false,
-    "requiresApproval": false,
-    "tierGate": "free"
-  },
-  "gate": { "min_severity": "medium", "min_confidence": 0.65, "max_review": 3 },
-  "output": {
-    "type": "object",
-    "additionalProperties": false,
-    "required": ["keyword_cluster", "page_url", "recommended_action", "search_visibility", "summary", "observed", "confidence", "evidence_excerpt", "source", "artifact_hash"],
-    "properties": {
-      "keyword_cluster": { "type": "string" },
-      "page_url": { "type": "string" },
-      "recommended_action": { "type": "string" },
-      "search_visibility": { "type": "string" },
-      "summary": { "type": "string" },
-      "observed": { "type": "boolean" },
-      "confidence": { "type": "string", "enum": ["low", "medium", "high"] },
-      "evidence_excerpt": { "type": "string" },
-      "source": { "type": "string" },
-      "artifact_hash": { "type": "string" }
-    }
-  },
-  "handoff": "audit"
+  "id": "seo", "version": 1, "owner": "web@yourco", "cadence": "0 6 * * 3",
+  "model_class": "extract", "priority": 3, "trigger": { "type": "cron" },
+  "credits": { "per_run_max": 5, "per_day_max": 5 },
+  "governor": { "source_share_max": null, "rate_target_per_day": null, "breaker_over_factor": 2, "breaker_consecutive": 3, "digest_after_silent_days": 5 },
+  "input": { "type": "object", "required": ["origin", "crawl_report", "input_hash", "money_paths"], "properties": {
+    "origin": { "type": "string", "format": "uri" },
+    "crawl_report": { "type": "object" },
+    "input_hash": { "type": "string" },
+    "money_paths": { "type": "array", "items": { "type": "string" } }
+  } },
+  "output": { "type": "object", "required": ["origin", "input_hash", "proposals"], "properties": {
+    "origin": { "type": "string" },
+    "input_hash": { "type": "string" },
+    "proposals": { "type": "array", "maxItems": 20, "items": { "type": "object",
+      "required": ["check_id", "url", "severity", "confidence", "diff", "justification", "derived_from", "applied", "observed", "evidence_excerpt", "source", "artifact_hash", "fetched_at"],
+      "properties": {
+        "check_id": { "type": "string" },
+        "url": { "type": "string", "format": "uri" },
+        "severity": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "confidence": { "type": "number", "enum": [0.4, 0.5, 0.6, 0.75, 1.0] },
+        "diff": { "type": "string" },
+        "justification": { "type": "string", "maxLength": 140 },
+        "derived_from": { "enum": ["h1", "body", "url", "none"] },
+        "applied": { "const": false },
+        "observed": { "type": "string", "maxLength": 200 },
+        "evidence_excerpt": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "source": { "type": "string", "format": "uri" },
+        "artifact_hash": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+        "fetched_at": { "type": "string", "format": "date-time" }
+      } } }
+  } },
+  "gate": { "min_severity": 70, "min_confidence": 1.0, "max_review": 10 },
+  "retry": { "max": 1, "on": ["schema_invalid"] },
+  "delivery": { "channel": "pr:seo-proposals", "approval_required": true }
 }
