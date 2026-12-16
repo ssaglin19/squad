@@ -1,56 +1,31 @@
 {
-  "id": "competitor-analyst",
-  "name": "Competitor Analyst",
-  "role": "Competitive intelligence analyst",
-  "stage": "competitor-analysis",
-  "version": "0.1.0",
-  "description": "Discovers and profiles relevant competitors, maps positioning, and records evidence-backed differences.",
-  "capabilities": [
-    "competitor-discovery",
-    "competitor-profiling",
-    "positioning-analysis",
-    "market-mapping"
-  ],
-  "inputs": [
-    "company_baseline",
-    "research_brief",
-    "candidate_competitors",
-    "library_context"
-  ],
-  "outputs": [
-    "competitor_map",
-    "competitor_profiles",
-    "comparison_dimensions"
-  ],
-  "tools": [
-    "company_get",
-    "library_search",
-    "library_read",
-    "library_create"
-  ],
-  "permissions": {
-    "read": ["company", "library"],
-    "write": ["library", "events"],
-    "spendsCredits": false,
-    "requiresApproval": false,
-    "tierGate": "free"
-  },
-  "gate": { "min_severity": "medium", "min_confidence": 0.65, "max_review": 3 },
-  "output": {
-    "type": "object",
-    "additionalProperties": false,
-    "required": ["competitor", "positioning", "comparison_dimensions", "summary", "observed", "confidence", "evidence_excerpt", "source", "artifact_hash"],
-    "properties": {
-      "competitor": { "type": "string" },
-      "positioning": { "type": "string" },
-      "comparison_dimensions": { "type": "array", "items": { "type": "string" } },
-      "summary": { "type": "string" },
-      "observed": { "type": "boolean" },
-      "confidence": { "type": "string", "enum": ["low", "medium", "high"] },
-      "evidence_excerpt": { "type": "string" },
-      "source": { "type": "string" },
-      "artifact_hash": { "type": "string" }
-    }
-  },
-  "handoff": "pricing-analyst"
+  "id": "competitor-analyst", "version": 1, "owner": "growth@yourco", "cadence": "0 7 * * 1-5",
+  "model_class": "synthesise", "priority": 2, "trigger": { "type": "cron" },
+  "credits": { "per_run_max": 40, "per_day_max": 80 },
+  "governor": { "source_share_max": 0.3, "rate_target_per_day": 8, "breaker_over_factor": 2, "breaker_consecutive": 3, "digest_after_silent_days": 5 },
+  "input": { "type": "object", "required": ["competitors", "last_snapshot"], "properties": {
+    "competitors": { "type": "array", "items": { "type": "string", "format": "uri" }, "maxItems": 8 },
+    "last_snapshot": { "type": "object" }
+  } },
+  "output": { "type": "object", "required": ["quiet", "findings"], "properties": {
+    "quiet": { "type": "boolean" },
+    "findings": { "type": "array", "maxItems": 20, "items": { "type": "object",
+      "required": ["competitor", "field", "from", "to", "severity", "confidence", "observed", "evidence_excerpt", "source", "artifact_hash", "fetched_at"],
+      "properties": {
+        "competitor": { "type": "string" },
+        "field": { "enum": ["pricing", "tier", "positioning", "integration", "hiring"] },
+        "from": { "type": ["string", "null"] },
+        "to": { "type": "string" },
+        "severity": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "confidence": { "type": "number", "enum": [0.4, 0.5, 0.6, 0.75, 1.0] },
+        "observed": { "type": "string", "maxLength": 200 },
+        "evidence_excerpt": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "source": { "type": "string", "format": "uri" },
+        "artifact_hash": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+        "fetched_at": { "type": "string", "format": "date-time" }
+      } } }
+  } },
+  "gate": { "min_severity": 70, "min_confidence": 0.6, "max_review": 10 },
+  "retry": { "max": 1, "on": ["schema_invalid", "empty_findings"] },
+  "delivery": { "channel": "slack:#competitor-watch", "approval_required": false }
 }
