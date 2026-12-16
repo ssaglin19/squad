@@ -1,22 +1,16 @@
-import { readFileSync } from "node:fs";
 import { admit, settle, effectiveBudget, applySourceShare } from "./governor.mjs";
 import { deliverable } from "./router.mjs";
 import { validate } from "./validate.mjs";
 import { get } from "./artifacts.mjs";
+import { ADAPTERS } from "./adapters.mjs";
+import { invokeAgent } from "./invoke.mjs";
 
 const log = (id, level, msg, extra = {}) =>
   console.log(JSON.stringify({ t: new Date().toISOString(), agent: id, level, msg, ...extra }));
 
 const DEST_CAP = { deliver: Infinity, review: null, sheet: Infinity, drop: Infinity };
-const ADAPTERS = {
-  slack: async (items) => log("adapter", "info", "slack", { n: items.length }),
-  sheet: async (items) => log("adapter", "info", "sheet", { n: items.length }),
-  issue: async (items) => log("adapter", "info", "issue", { n: items.length }),
-  pr: async (items) => log("adapter", "info", "pr", { n: items.length }),
-  store: async (items) => log("adapter", "info", "store", { n: items.length }),
-};
 
-export async function run(contract, input, invoke, { dry = false } = {}) {
+export async function run(contract, input, invoke = invokeAgent, { dry = false } = {}) {
   const id = contract.id;
   const inputChars = JSON.stringify(input).length;
 
@@ -52,17 +46,23 @@ export async function run(contract, input, invoke, { dry = false } = {}) {
   }
 
   const reviewCap = contract.gate.max_review ?? 10;
+  const reviewItems = buckets.review.slice(0, reviewCap);
   const delivered = contract.governor?.rate_target_per_day
     ? applySourceShare(buckets.deliver, effectiveBudget(contract))
     : buckets.deliver;
 
   const summary = {
-    delivered: delivered.length, review: buckets.review.slice(0, reviewCap).length,
+    delivered: delivered.length, review: reviewItems.length,
     sheet: buckets.sheet.length, dropped: buckets.drop.length, est: a.est, actual,
   };
 
-  if (delivered.length) await ADAPTERS[contract.delivery.channel.split(":")[0]](delivered);
-  if (buckets.review.length) await ADAPTERS.review?.(buckets.review) ?? log(id, "info", "review_queue", { n: buckets.review.length });
+  const channel = contract.delivery.channel.split(":")[0];
+  const adapter = ADAPTERS[channel];
+  if (delivered.length) {
+    if (!adapter) throw new Error(`No adapter for channel: ${channel}`);
+    await adapter(delivered, { contract });
+  }
+  if (reviewItems.length) await ADAPTERS.review(reviewItems, { contract });
 
   log(id, "info", "done", summary);
   return { summary, out };

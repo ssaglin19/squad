@@ -1,3 +1,5 @@
 .state.json
 .artifacts/
+.outbox/
+.review-queue.jsonl
 node_modules/

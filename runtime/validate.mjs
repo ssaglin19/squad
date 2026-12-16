@@ -21,6 +21,14 @@ export function validate(node, schema, path = "$") {
     if (schema.minLength != null && node.length < schema.minLength) errs.push(`${path}: minLength`);
     if (schema.maxLength != null && node.length > schema.maxLength) errs.push(`${path}: maxLength`);
     if (schema.pattern && !new RegExp(schema.pattern).test(node)) errs.push(`${path}: pattern`);
+    if (schema.format === "uri") {
+      try {
+        const url = new URL(node);
+        if (url.protocol !== "http:" && url.protocol !== "https:") errs.push(`${path}: format uri`);
+      } catch {
+        errs.push(`${path}: format uri`);
+      }
+    }
   }
   if (Array.isArray(node)) {
     if (schema.maxItems != null && node.length > schema.maxItems) errs.push(`${path}: maxItems`);
