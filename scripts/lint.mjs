@@ -16,6 +16,12 @@ function walkSchema(node, visit, path = "") {
     }
   }
   if (isObject(node.items)) walkSchema(node.items, visit, `${path}[].`);
+  if (isObject(node.additionalProperties)) walkSchema(node.additionalProperties, visit, `${path}*.`);
+  if (isObject(node.patternProperties)) {
+    for (const [key, child] of Object.entries(node.patternProperties)) {
+      walkSchema(child, visit, `${path}{${key}}.`);
+    }
+  }
   for (const key of ["allOf", "oneOf", "anyOf", "not", "if", "then", "else"]) {
     if (Array.isArray(node[key])) node[key].forEach((child, i) => walkSchema(child, visit, `${path}${key}[${i}].`));
     else if (isObject(node[key])) walkSchema(node[key], visit, `${path}${key}.`);
