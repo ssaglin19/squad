@@ -1,58 +1,33 @@
 {
-  "id": "watcher",
-  "name": "Watcher",
-  "role": "Change monitor and alert triage agent",
-  "stage": "monitoring",
-  "version": "0.1.0",
-  "description": "Monitors watched pages, competitors, resources, and event streams, filters noise, and escalates actionable changes.",
-  "capabilities": [
-    "change-detection",
-    "event-monitoring",
-    "snapshot-diff",
-    "alert-triage"
-  ],
-  "inputs": [
-    "watched_resources",
-    "prior_snapshots",
-    "event_stream",
-    "company_policy"
-  ],
-  "outputs": [
-    "change_event",
-    "alert_record",
-    "updated_snapshot"
-  ],
-  "tools": [
-    "events_list",
-    "events_post",
-    "tasks_create",
-    "library_read",
-    "library_create"
-  ],
-  "permissions": {
-    "read": ["events", "library", "tasks"],
-    "write": ["events", "tasks", "alerts"],
-    "spendsCredits": false,
-    "requiresApproval": false,
-    "tierGate": "free"
-  },
-  "gate": { "min_severity": "medium", "min_confidence": 0.65, "max_review": 3 },
-  "output": {
-    "type": "object",
-    "additionalProperties": false,
-    "required": ["change_type", "resource_url", "action_required", "snapshot", "summary", "observed", "confidence", "evidence_excerpt", "source", "artifact_hash"],
-    "properties": {
-      "change_type": { "type": "string" },
-      "resource_url": { "type": "string" },
-      "action_required": { "type": "boolean" },
-      "snapshot": { "type": "string" },
-      "summary": { "type": "string" },
-      "observed": { "type": "boolean" },
-      "confidence": { "type": "string", "enum": ["low", "medium", "high"] },
-      "evidence_excerpt": { "type": "string" },
-      "source": { "type": "string" },
-      "artifact_hash": { "type": "string" }
-    }
-  },
-  "handoff": "gap-analyst"
+  "id": "watcher", "version": 1, "owner": "growth@yourco", "cadence": "0 * * * *",
+  "model_class": "extract", "priority": 3, "trigger": { "type": "intake" },
+  "credits": { "per_run_max": 25, "per_day_max": 150 },
+  "governor": { "source_share_max": 0.3, "rate_target_per_day": 12, "breaker_over_factor": 2, "breaker_consecutive": 3, "digest_after_silent_days": 5 },
+  "input": { "type": "object", "required": ["entities", "items"], "properties": {
+    "entities": { "type": "array", "items": { "type": "string" } },
+    "items": { "type": "array", "items": { "type": "object" } }
+  } },
+  "output": { "type": "object", "required": ["flagged", "noise_count", "grey_count"], "properties": {
+    "noise_count": { "type": "integer", "minimum": 0, "maximum": 100000 },
+    "grey_count": { "type": "integer", "minimum": 0, "maximum": 100000 },
+    "flagged": { "type": "array", "maxItems": 12, "items": { "type": "object",
+      "required": ["relevance", "claim_class", "source_type", "corroboration", "severity", "confidence", "observed", "evidence_excerpt", "source", "artifact_hash", "fetched_at", "suggest_watchlist"],
+      "properties": {
+        "relevance": { "type": "integer", "minimum": 3, "maximum": 5 },
+        "claim_class": { "enum": ["pricing_funding_mna", "disruption_personnel", "launch", "roundup", "opinion"] },
+        "source_type": { "enum": ["controlled", "filing", "trade", "review", "social", "aggregator"] },
+        "corroboration": { "enum": ["multi", "single", "social_only"] },
+        "severity": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "confidence": { "type": "number", "enum": [0.4, 0.5, 0.6, 0.75, 1.0] },
+        "observed": { "type": "string", "maxLength": 200 },
+        "evidence_excerpt": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "source": { "type": "string", "format": "uri" },
+        "artifact_hash": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+        "fetched_at": { "type": "string", "format": "date-time" },
+        "suggest_watchlist": { "type": "boolean" }
+      } } }
+  } },
+  "gate": { "min_severity": 55, "min_confidence": 0.5, "max_review": 6 },
+  "retry": { "max": 1, "on": ["schema_invalid"] },
+  "delivery": { "channel": "slack:#watch", "approval_required": false }
 }
