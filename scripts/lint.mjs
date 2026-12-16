@@ -5,6 +5,34 @@ const ROOT = "agents";
 const fail = [];
 const bad = (id, rule) => fail.push(`${id}: ${rule}`);
 
+const isObject = (value) => value && typeof value === "object" && !Array.isArray(value);
+
+function walkSchema(node, visit, path = "") {
+  if (!isObject(node)) return;
+  visit(node, path);
+  if (isObject(node.properties)) {
+    for (const [key, child] of Object.entries(node.properties)) {
+      walkSchema(child, visit, `${path}${key}.`);
+    }
+  }
+  if (isObject(node.items)) walkSchema(node.items, visit, `${path}[].`);
+  for (const key of ["allOf", "oneOf", "anyOf", "not", "if", "then", "else"]) {
+    if (Array.isArray(node[key])) node[key].forEach((child, i) => walkSchema(child, visit, `${path}${key}[${i}].`));
+    else if (isObject(node[key])) walkSchema(node[key], visit, `${path}${key}.`);
+  }
+}
+
+function findingSchemas(out) {
+  const found = [];
+  walkSchema(out, (node, path) => {
+    if (!isObject(node.properties)) return;
+    if ("observed" in node.properties || "evidence_excerpt" in node.properties || "confidence" in node.properties) {
+      found.push({ node, path });
+    }
+  });
+  return found;
+}
+
 const nullableWithoutNull = (out) =>
   Object.entries(out.properties ?? {})
     .filter(([, v]) => Array.isArray(v.type) && v.type.includes("null") && !v.type.includes("null"))
@@ -27,26 +55,46 @@ for (const id of readdirSync(ROOT)) {
   }
 
   const out = contract.output ?? {};
-  const req = out.required ?? [];
 
   if (/"(oneOf|anyOf)"/.test(JSON.stringify(out))) bad(id, "output uses oneOf/anyOf");
-  for (const k of Object.keys(out.properties ?? {})) if (!req.includes(k)) bad(id, `property not required: ${k}`);
+
+  walkSchema(out, (node, path) => {
+    if (!isObject(node.properties)) return;
+    const req = node.required ?? [];
+    for (const k of Object.keys(node.properties)) if (!req.includes(k)) bad(id, `property not required: ${path}${k}`);
+    if (node.type === "integer" && (node.minimum == null || node.maximum == null)) {
+      bad(id, `unbounded integer: ${path.replace(/\.$/, "")}`);
+    }
+    for (const [k, v] of Object.entries(node.properties)) {
+      if (isObject(v) && v.type === "integer" && (v.minimum == null || v.maximum == null)) {
+        bad(id, `unbounded integer: ${path}${k}`);
+      }
+    }
+  });
+
   if (nullableWithoutNull(out).length) bad(id, "nullable property missing null in type");
-  if (unboundedIntegers(out).length) bad(id, `unbounded integer: ${unboundedIntegers(out).join(",")}`);
+
+  const findings = findingSchemas(out);
+  if (findings.length === 0) bad(id, "no finding schema with observed/confidence/evidence");
+  for (const { node, path } of findings) {
+    const props = node.properties ?? {};
+    const req = node.required ?? [];
+    if (!props.confidence?.enum) bad(id, `confidence is not an enum: ${path}confidence`);
+    if (!req.includes("observed")) bad(id, `observed not required: ${path}`);
+    if (!("evidence_excerpt" in props)) bad(id, `evidence_excerpt missing: ${path}`);
+    if (!req.includes("source")) bad(id, `source not required: ${path}`);
+    if (!("artifact_hash" in props)) bad(id, `artifact_hash missing: ${path}`);
+    if (id.includes("gap")) {
+      for (const k of ["kill_criteria", "review_by", "open_question"]) if (!req.includes(k)) bad(id, `${k} not required: ${path}`);
+      if (props.extensions?.maximum !== 2) bad(id, `extensions not capped at 2: ${path}`);
+    }
+  }
+
   if (contract.gate?.min_severity == null) bad(id, "gate missing min_severity");
   if (contract.gate?.min_confidence == null) bad(id, "gate missing min_confidence");
   if (contract.gate?.max_review == null) bad(id, "gate missing max_review");
-  if (!out.properties?.confidence?.enum) bad(id, "confidence is not an enum");
-  if (!req.includes("observed")) bad(id, "observed not required");
-  if (!("evidence_excerpt" in (out.properties ?? {}))) bad(id, "evidence_excerpt missing");
-  if (!req.includes("source")) bad(id, "source not required");
-  if (!("artifact_hash" in (out.properties ?? {}))) bad(id, "artifact_hash missing");
-  if (/assign.{0,20}severity/i.test(persona)) bad(id, "persona assigns severity");
+  if (persona.split("\n").some((line) => !/never/i.test(line) && /assign.{0,20}severity/i.test(line))) bad(id, "persona assigns severity");
   if (!/confidence/i.test(persona)) bad(id, "persona omits confidence");
-  if (id.includes("gap")) {
-    for (const k of ["kill_criteria", "review_by", "open_question"]) if (!req.includes(k)) bad(id, `${k} not required`);
-    if (out.properties?.extensions?.maximum !== 2) bad(id, "extensions not capped at 2");
-  }
 }
 
 if (fail.length) { console.error(fail.join("\n")); process.exit(1); }

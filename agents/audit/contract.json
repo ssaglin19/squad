@@ -1,56 +1,38 @@
 {
-  "id": "audit",
-  "name": "Audit Agent",
-  "role": "Company baseline auditor",
-  "stage": "audit",
-  "version": "0.1.0",
-  "description": "Builds a factual baseline of a company's website, offer, brand, and public surface with source-backed findings.",
-  "capabilities": [
-    "website-audit",
-    "brand-audit",
-    "offer-analysis",
-    "company-baseline"
-  ],
-  "inputs": [
-    "website_url",
-    "company_name",
-    "brand_assets",
-    "repository_metadata"
-  ],
-  "outputs": [
-    "company_profile",
-    "audit_findings",
-    "readiness_report"
-  ],
-  "tools": [
-    "company_get",
-    "company_brand_get",
-    "code_repository_get",
-    "library_create"
-  ],
-  "permissions": {
-    "read": ["company", "brand", "repository"],
-    "write": ["library"],
-    "spendsCredits": false,
-    "requiresApproval": false,
-    "tierGate": "free"
-  },
-  "gate": { "min_severity": "medium", "min_confidence": 0.65, "max_review": 3 },
-  "output": {
-    "type": "object",
-    "additionalProperties": false,
-    "required": ["company_profile", "readiness", "findings", "summary", "observed", "confidence", "evidence_excerpt", "source", "artifact_hash"],
-    "properties": {
-      "company_profile": { "type": "string" },
-      "readiness": { "type": "string" },
-      "findings": { "type": "array", "items": { "type": "string" } },
-      "summary": { "type": "string" },
-      "observed": { "type": "boolean" },
-      "confidence": { "type": "string", "enum": ["low", "medium", "high"] },
-      "evidence_excerpt": { "type": "string" },
-      "source": { "type": "string" },
-      "artifact_hash": { "type": "string" }
-    }
-  },
-  "handoff": "researcher"
+  "id": "audit", "version": 1, "owner": "web@yourco", "cadence": "0 6 * * 1",
+  "model_class": "judge", "priority": 1, "trigger": { "type": "cron" },
+  "credits": { "per_run_max": 150, "per_day_max": 150 },
+  "governor": { "source_share_max": null, "rate_target_per_day": null, "breaker_over_factor": 2, "breaker_consecutive": 3, "digest_after_silent_days": 5 },
+  "input": { "type": "object", "required": ["origin", "money_paths", "max_pages"], "properties": {
+    "origin": { "type": "string", "format": "uri" },
+    "money_paths": { "type": "array", "items": { "type": "string" }, "maxItems": 10 },
+    "max_pages": { "type": "integer", "minimum": 10, "maximum": 200 }
+  } },
+  "output": { "type": "object", "required": ["origin", "blocked", "pages_crawled", "pages_failed", "findings"], "properties": {
+    "origin": { "type": "string" },
+    "blocked": { "type": "boolean" },
+    "pages_crawled": { "type": "integer", "minimum": 0, "maximum": 200 },
+    "pages_failed": { "type": "integer", "minimum": 0, "maximum": 200 },
+    "findings": { "type": "array", "maxItems": 25, "items": { "type": "object",
+      "required": ["check_id", "category", "severity", "confidence", "url", "selector", "observed", "evidence_excerpt", "expected", "affected_urls", "fix", "source", "artifact_hash", "fetched_at"],
+      "properties": {
+        "check_id": { "type": "string" },
+        "category": { "enum": ["indexability", "conversion", "content", "performance", "hygiene"] },
+        "severity": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "confidence": { "type": "number", "enum": [0.4, 0.5, 0.6, 0.75, 1.0] },
+        "url": { "type": "string", "format": "uri" },
+        "selector": { "type": ["string", "null"] },
+        "observed": { "type": "string", "maxLength": 200 },
+        "evidence_excerpt": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "expected": { "type": "string", "maxLength": 200 },
+        "affected_urls": { "type": "integer", "minimum": 1, "maximum": 10000 },
+        "fix": { "type": "string", "maxLength": 120 },
+        "source": { "type": "string", "format": "uri" },
+        "artifact_hash": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+        "fetched_at": { "type": "string", "format": "date-time" }
+      } } }
+  } },
+  "gate": { "min_severity": 70, "min_confidence": 0.6, "max_review": 10 },
+  "retry": { "max": 1, "on": ["crawl_timeout"] },
+  "delivery": { "channel": "issue:web-backlog", "approval_required": false }
 }
