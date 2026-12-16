@@ -5,5 +5,8 @@
   "scripts": {
     "lint": "node scripts/lint.mjs",
     "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22.5"
   }
 }

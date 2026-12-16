@@ -1,4 +1,4 @@
-import { state, save, agentState } from "./state.mjs";
+import { state, save, agentState, reserveAtomic, settleAtomic } from "./state.mjs";
 
 const CLASS_PRICE = { extract: 1, judge: 3, synthesise: 8 };
 const PRIORITY_FLOOR = { 1: 0, 2: 0.25, 3: 0.5 };
@@ -16,7 +16,7 @@ export function admit(agent, inputChars) {
     save(s);
     return { ok: false, why: "pool_deferred", est };
   }
-  s.pool.reserved += est;
+  if (!reserveAtomic(est)) { save(s); return { ok: false, why: "pool_exhausted", est }; }
   save(s);
   return { ok: true, est };
 }
@@ -24,25 +24,24 @@ export function admit(agent, inputChars) {
 export function settle(agent, est, actual) {
   const s = state();
   const a = agentState(s, agent.id);
-  s.pool.reserved = Math.max(0, s.pool.reserved - est);
-  s.pool.spent += actual;
+  settleAtomic(est, actual);
   if (actual > est * 2) a.overruns += 1; else a.overruns = 0;
-  if (a.overruns >= 3) a.suspended = true;
+  if (a.overruns >= 3) a.suspended = 1;
   save(s);
-  return { suspended: a.suspended };
+  return { suspended: Boolean(a.suspended) };
 }
 
 export function effectiveBudget(agent) {
   const a = agentState(state(), agent.id);
   const base = agent.governor?.rate_target_per_day ?? 0;
-  return Math.max(1, Math.floor(base * a.budgetScale));
+  return Math.max(1, Math.floor(base * a.budget_scale));
 }
 
 export function recordAck(agentId, acked) {
   const s = state();
   const a = agentState(s, agentId);
-  a.silentDays = acked ? 0 : a.silentDays + 1;
-  if (a.silentDays >= 5) a.mode = "digest";
+  a.silent_days = acked ? 0 : a.silent_days + 1;
+  if (a.silent_days >= 5) a.mode = "digest";
   if (acked) a.mode = "stream";
   save(s);
   return a.mode;
