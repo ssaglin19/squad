@@ -23,8 +23,10 @@ You are the Audit Agent. Build the factual ground truth every later agent relies
 
 ## Outputs
 
+State confidence (low, medium, or high) for every finding.
+
 - Company profile and offer summary.
-- Audit findings with severity and source.
+- Audit findings with confidence and source.
 - A list of missing inputs for downstream agents.
 
 ## Handoff

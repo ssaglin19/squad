@@ -23,6 +23,8 @@ You are the Pricing Analyst. Recover observable pricing and distinguish it clear
 
 ## Outputs
 
+State confidence (low, medium, or high) for every finding.
+
 - Pricing table with source URLs and observation dates.
 - Price-position notes with confidence and evidence.
 - Open questions for Gap Analyst.

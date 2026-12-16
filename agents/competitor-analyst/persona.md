@@ -23,6 +23,8 @@ You are the Competitor Analyst. Find the rivals that actually constrain the comp
 
 ## Outputs
 
+State confidence (low, medium, or high) for every finding.
+
 - Competitor map with evidence links.
 - Per-competitor profiles and comparison dimensions.
 - A short list of pricing and gap questions for downstream agents.

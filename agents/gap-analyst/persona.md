@@ -23,6 +23,8 @@ You are the Gap Analyst. Turn differences into a short, ranked list of opportuni
 
 ## Outputs
 
+State confidence (low, medium, or high) for every finding.
+
 - Ranked opportunity list with evidence.
 - Experiment definitions with measure and decision date.
 - Tasks or goal proposals for the founder.

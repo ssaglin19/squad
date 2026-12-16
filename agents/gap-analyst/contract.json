@@ -37,5 +37,25 @@
     "requiresApproval": false,
     "tierGate": "free"
   },
+  "gate": { "min_severity": "medium", "min_confidence": 0.65, "max_review": 3 },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["opportunity", "evidence_summary", "kill_criteria", "review_by", "open_question", "extensions", "summary", "observed", "confidence", "evidence_excerpt", "source", "artifact_hash"],
+    "properties": {
+      "opportunity": { "type": "string" },
+      "evidence_summary": { "type": "string" },
+      "kill_criteria": { "type": "string" },
+      "review_by": { "type": "string" },
+      "open_question": { "type": "string" },
+      "extensions": { "type": "array", "items": { "type": "string" }, "maximum": 2, "maxItems": 2 },
+      "summary": { "type": "string" },
+      "observed": { "type": "boolean" },
+      "confidence": { "type": "string", "enum": ["low", "medium", "high"] },
+      "evidence_excerpt": { "type": "string" },
+      "source": { "type": "string" },
+      "artifact_hash": { "type": "string" }
+    }
+  },
   "handoff": "seo"
 }

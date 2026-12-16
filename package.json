@@ -1,14 +1,9 @@
 {
-  "name": "squad",
-  "version": "0.1.0",
+  "name": "agents",
   "private": true,
   "type": "module",
-  "description": "Company-operating agent template with role contracts, routing, and a governed runtime.",
   "scripts": {
     "lint": "node scripts/lint.mjs",
-    "test": "node scripts/lint.mjs"
-  },
-  "engines": {
-    "node": ">=20"
+    "test": "node --test"
   }
 }

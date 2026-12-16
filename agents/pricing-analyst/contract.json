@@ -34,5 +34,23 @@
     "requiresApproval": false,
     "tierGate": "free"
   },
+  "gate": { "min_severity": "medium", "min_confidence": 0.65, "max_review": 3 },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["plan_name", "price_display", "pricing_source", "pricing_position", "summary", "observed", "confidence", "evidence_excerpt", "source", "artifact_hash"],
+    "properties": {
+      "plan_name": { "type": "string" },
+      "price_display": { "type": "string" },
+      "pricing_source": { "type": "string" },
+      "pricing_position": { "type": "string" },
+      "summary": { "type": "string" },
+      "observed": { "type": "boolean" },
+      "confidence": { "type": "string", "enum": ["low", "medium", "high"] },
+      "evidence_excerpt": { "type": "string" },
+      "source": { "type": "string" },
+      "artifact_hash": { "type": "string" }
+    }
+  },
   "handoff": "gap-analyst"
 }

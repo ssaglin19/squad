@@ -35,5 +35,22 @@
     "requiresApproval": false,
     "tierGate": "free"
   },
+  "gate": { "min_severity": "medium", "min_confidence": 0.65, "max_review": 3 },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["company_profile", "readiness", "findings", "summary", "observed", "confidence", "evidence_excerpt", "source", "artifact_hash"],
+    "properties": {
+      "company_profile": { "type": "string" },
+      "readiness": { "type": "string" },
+      "findings": { "type": "array", "items": { "type": "string" } },
+      "summary": { "type": "string" },
+      "observed": { "type": "boolean" },
+      "confidence": { "type": "string", "enum": ["low", "medium", "high"] },
+      "evidence_excerpt": { "type": "string" },
+      "source": { "type": "string" },
+      "artifact_hash": { "type": "string" }
+    }
+  },
   "handoff": "researcher"
 }

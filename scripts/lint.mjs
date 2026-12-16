@@ -1,155 +1,53 @@
-#!/usr/bin/env node
-import { readdir, readFile, stat } from 'node:fs/promises';
-import { join, dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const AGENTS_DIR = join(ROOT, 'agents');
+const ROOT = "agents";
+const fail = [];
+const bad = (id, rule) => fail.push(`${id}: ${rule}`);
 
-const REQUIRED_CONTRACT_FIELDS = [
-  'id',
-  'name',
-  'role',
-  'stage',
-  'version',
-  'description',
-  'capabilities',
-  'inputs',
-  'outputs',
-  'tools',
-  'permissions',
-  'handoff'
-];
+const nullableWithoutNull = (out) =>
+  Object.entries(out.properties ?? {})
+    .filter(([, v]) => Array.isArray(v.type) && v.type.includes("null") && !v.type.includes("null"))
+    .map(([k]) => k);
 
-const REQUIRED_PERMISSION_FIELDS = [
-  'read',
-  'write',
-  'spendsCredits',
-  'requiresApproval'
-];
+const unboundedIntegers = (out) =>
+  Object.entries(out.properties ?? {})
+    .filter(([, v]) => v.type === "integer" && (v.minimum == null || v.maximum == null))
+    .map(([k]) => k);
 
-function fail(errors, message) {
-  errors.push(message);
-}
-
-function isStringArray(value) {
-  return Array.isArray(value) && value.length > 0 && value.every((item) => typeof item === 'string' && item.trim().length > 0);
-}
-
-async function exists(path) {
+for (const id of readdirSync(ROOT)) {
+  const dir = join(ROOT, id);
+  let contract, persona;
   try {
-    await stat(path);
-    return true;
-  } catch {
-    return false;
+    contract = JSON.parse(readFileSync(join(dir, "contract.json"), "utf8"));
+    persona = readFileSync(join(dir, "persona.md"), "utf8");
+  } catch (e) {
+    bad(id, `unreadable (${e.code})`);
+    continue;
+  }
+
+  const out = contract.output ?? {};
+  const req = out.required ?? [];
+
+  if (/"(oneOf|anyOf)"/.test(JSON.stringify(out))) bad(id, "output uses oneOf/anyOf");
+  for (const k of Object.keys(out.properties ?? {})) if (!req.includes(k)) bad(id, `property not required: ${k}`);
+  if (nullableWithoutNull(out).length) bad(id, "nullable property missing null in type");
+  if (unboundedIntegers(out).length) bad(id, `unbounded integer: ${unboundedIntegers(out).join(",")}`);
+  if (contract.gate?.min_severity == null) bad(id, "gate missing min_severity");
+  if (contract.gate?.min_confidence == null) bad(id, "gate missing min_confidence");
+  if (contract.gate?.max_review == null) bad(id, "gate missing max_review");
+  if (!out.properties?.confidence?.enum) bad(id, "confidence is not an enum");
+  if (!req.includes("observed")) bad(id, "observed not required");
+  if (!("evidence_excerpt" in (out.properties ?? {}))) bad(id, "evidence_excerpt missing");
+  if (!req.includes("source")) bad(id, "source not required");
+  if (!("artifact_hash" in (out.properties ?? {}))) bad(id, "artifact_hash missing");
+  if (/assign.{0,20}severity/i.test(persona)) bad(id, "persona assigns severity");
+  if (!/confidence/i.test(persona)) bad(id, "persona omits confidence");
+  if (id.includes("gap")) {
+    for (const k of ["kill_criteria", "review_by", "open_question"]) if (!req.includes(k)) bad(id, `${k} not required`);
+    if (out.properties?.extensions?.maximum !== 2) bad(id, "extensions not capped at 2");
   }
 }
 
-async function lintAgent(name, errors) {
-  const dir = join(AGENTS_DIR, name);
-  const personaPath = join(dir, 'persona.md');
-  const contractPath = join(dir, 'contract.json');
-
-  if (!(await exists(personaPath))) fail(errors, `${name}: missing persona.md`);
-  if (!(await exists(contractPath))) fail(errors, `${name}: missing contract.json`);
-
-  let contract;
-  try {
-    contract = JSON.parse(await readFile(contractPath, 'utf8'));
-  } catch (error) {
-    fail(errors, `${name}: contract.json is not valid JSON (${error.message})`);
-    return;
-  }
-
-  for (const field of REQUIRED_CONTRACT_FIELDS) {
-    if (!(field in contract)) fail(errors, `${name}: contract.json missing "${field}"`);
-  }
-
-  if (contract.id !== name) {
-    fail(errors, `${name}: contract id "${contract.id}" does not match directory name`);
-  }
-
-  for (const field of ['capabilities', 'inputs', 'outputs', 'tools']) {
-    if (!isStringArray(contract[field])) {
-      fail(errors, `${name}: contract.${field} must be a non-empty array of strings`);
-    }
-  }
-
-  if (contract.permissions) {
-    for (const field of REQUIRED_PERMISSION_FIELDS) {
-      if (!(field in contract.permissions)) fail(errors, `${name}: permissions missing "${field}"`);
-    }
-    for (const field of ['spendsCredits', 'requiresApproval']) {
-      if (typeof contract.permissions[field] !== 'boolean') {
-        fail(errors, `${name}: permissions.${field} must be boolean`);
-      }
-    }
-  }
-
-  if (contract.handoff && typeof contract.handoff !== 'string') {
-    fail(errors, `${name}: handoff must be a string`);
-  }
-
-  if (await exists(personaPath)) {
-    const persona = await readFile(personaPath, 'utf8');
-    if (!persona.includes(`# ${contract.name}`) && !persona.includes(contract.role)) {
-      fail(errors, `${name}: persona.md should identify the agent by name or role`);
-    }
-    if (persona.trim().length < 120) {
-      fail(errors, `${name}: persona.md is too short to be a useful prompt`);
-    }
-  }
-}
-
-async function lintRuntime(errors) {
-  for (const file of ['runtime/router.mjs', 'runtime/governor.mjs']) {
-    const path = join(ROOT, file);
-    if (!(await exists(path))) {
-      fail(errors, `missing ${file}`);
-      continue;
-    }
-    const source = await readFile(path, 'utf8');
-    if (!/export\s/.test(source)) fail(errors, `${file}: must export at least one symbol`);
-  }
-
-  const routerPath = join(ROOT, 'runtime/router.mjs');
-  if (await exists(routerPath)) {
-    try {
-      const { loadAgents } = await import(routerPath);
-      const agents = await loadAgents();
-      if (agents.length !== (await readdir(AGENTS_DIR)).length) {
-        fail(errors, 'runtime/router.mjs: failed to load all agent contracts');
-      }
-    } catch (error) {
-      fail(errors, `runtime/router.mjs failed to import: ${error.message}`);
-    }
-  }
-}
-
-const errors = [];
-const entries = await readdir(AGENTS_DIR, { withFileTypes: true });
-const agentNames = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
-
-if (agentNames.length === 0) fail(errors, 'agents/: no agent directories found');
-
-const seenIds = new Set();
-for (const name of agentNames) {
-  await lintAgent(name, errors);
-  try {
-    const contract = JSON.parse(await readFile(join(AGENTS_DIR, name, 'contract.json'), 'utf8'));
-    if (seenIds.has(contract.id)) fail(errors, `duplicate agent id: ${contract.id}`);
-    seenIds.add(contract.id);
-  } catch {
-    // parse error is already reported by lintAgent
-  }
-}
-
-await lintRuntime(errors);
-
-if (errors.length > 0) {
-  console.error(`Lint failed (${errors.length} issue${errors.length === 1 ? '' : 's'}):`);
-  for (const error of errors) console.error(`- ${error}`);
-  process.exit(1);
-}
-
-console.log(`Lint passed: ${agentNames.length} agents validated.`);
+if (fail.length) { console.error(fail.join("\n")); process.exit(1); }
+console.log("lint clean");

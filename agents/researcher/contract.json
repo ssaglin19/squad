@@ -36,5 +36,22 @@
     "requiresApproval": true,
     "tierGate": "free"
   },
+  "gate": { "min_severity": "medium", "min_confidence": 0.65, "max_review": 3 },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["brief", "open_questions", "citations", "summary", "observed", "confidence", "evidence_excerpt", "source", "artifact_hash"],
+    "properties": {
+      "brief": { "type": "string" },
+      "open_questions": { "type": "array", "items": { "type": "string" } },
+      "citations": { "type": "array", "items": { "type": "string" } },
+      "summary": { "type": "string" },
+      "observed": { "type": "boolean" },
+      "confidence": { "type": "string", "enum": ["low", "medium", "high"] },
+      "evidence_excerpt": { "type": "string" },
+      "source": { "type": "string" },
+      "artifact_hash": { "type": "string" }
+    }
+  },
   "handoff": "competitor-analyst"
 }
