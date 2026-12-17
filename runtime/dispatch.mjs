@@ -9,6 +9,29 @@ const jobs = JSON.parse(readFileSync("config/jobs.json", "utf8")).jobs;
 const byId = new Map(jobs.map((j) => [j.id, j]));
 const ENGINES = JSON.parse(readFileSync("config/engines.json", "utf8"));
 export const engineOfContract = (contractId) => ENGINES[contractId] ?? contractId;
+export const jobConfig = (jobId) => byId.get(jobId) ?? null;
+
+const OVERRIDE_KEYS = new Set(["model_class", "gate", "credits", "governor", "delivery", "postprocess", "priority"]);
+const isPlain = (v) => v && typeof v === "object" && !Array.isArray(v);
+const merge = (a, b) => {
+  const out = { ...a };
+  for (const [k, v] of Object.entries(b)) out[k] = isPlain(v) && isPlain(a[k]) ? merge(a[k], v) : v;
+  return out;
+};
+
+export function applyOverrides(base, overrides = {}) {
+  for (const k of Object.keys(overrides)) {
+    if (!OVERRIDE_KEYS.has(k)) throw new Error(`override not allowed: ${k}`);
+  }
+  return merge(base, overrides);
+}
+
+export function contractForJob(jobId) {
+  const job = byId.get(jobId);
+  const engine = job?.engine ?? engineOfContract(jobId);
+  const base = JSON.parse(readFileSync(`agents/${engine}/contract.json`, "utf8"));
+  return applyOverrides(base, job?.overrides ?? {});
+}
 
 export function downstreamOf(engine) {
   return jobs.filter((j) => (j.from ?? []).includes(engine));

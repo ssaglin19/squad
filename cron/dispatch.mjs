@@ -1,5 +1,4 @@
-import { readFileSync } from "node:fs";
-import { pending, claim, finish, fanOut, engineOf } from "../runtime/dispatch.mjs";
+import { pending, claim, finish, fanOut, contractForJob } from "../runtime/dispatch.mjs";
 import { run } from "../runtime/run.mjs";
 import { invoke, assertModels } from "../runtime/invoke.mjs";
 import { acquire, release } from "../runtime/lock.mjs";
@@ -16,7 +15,7 @@ try {
     let agentLock = null;
     let contract = null;
     try {
-      contract = JSON.parse(readFileSync(`agents/${engineOf(row.job)}/contract.json`, "utf8"));
+      contract = contractForJob(row.job);
       agentLock = acquire(contract.id);
       if (!agentLock.ok) { finish(row.id, "agent_locked"); continue; }
       const payload = JSON.parse(row.payload);

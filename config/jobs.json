@@ -16,7 +16,10 @@
     { "id": "aeo", "engine": "audit", "checks": ["faq", "answer_block", "schema"], "cadence": "0 6 * * 3" },
     { "id": "geo", "engine": "audit", "checks": ["ai_citation", "entity_presence"], "cadence": "0 6 * * 3" },
 
-    { "id": "pricing", "engine": "estimate", "fields": ["price", "tier", "discount"], "signals": 7, "cadence": "0 8 * * 1" },
+    { "id": "pricing", "engine": "estimate", "fields": ["price", "tier", "discount"], "signals": 7, "cadence": "0 8 * * 1",
+      "overrides": { "gate": { "min_severity": 50, "min_confidence": 0.5, "max_review": 6 },
+        "credits": { "per_run_max": 60, "per_day_max": 60 },
+        "delivery": { "channel": "sheet:pricing", "approval_required": false, "scope": "run" } } },
     { "id": "positioning", "engine": "estimate", "fields": ["claim", "audience", "category"], "signals": 5, "owner_role": "growth", "cadence": "0 8 * * 1" },
     { "id": "benchmark", "engine": "estimate", "fields": ["metric", "peer_set"], "signals": 4, "owner_role": "growth", "cadence": "0 8 1 * *" },
 
