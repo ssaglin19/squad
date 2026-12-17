@@ -26,3 +26,9 @@ CREATE TABLE IF NOT EXISTS reviews(id INTEGER PRIMARY KEY, proposal_hash TEXT NO
   proposal TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'pending', enqueued_at TEXT NOT NULL,
   decided_by TEXT, decided_at TEXT, reject_reason TEXT, published_key TEXT, last_error TEXT);
 CREATE INDEX IF NOT EXISTS review_state ON reviews(state);
+
+CREATE TABLE IF NOT EXISTS dispatches(id INTEGER PRIMARY KEY, job TEXT NOT NULL, source_engine TEXT NOT NULL,
+  source_ref TEXT NOT NULL, payload TEXT NOT NULL, depth INT NOT NULL DEFAULT 0,
+  state TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL, ran_at TEXT, error TEXT);
+CREATE UNIQUE INDEX IF NOT EXISTS dispatch_dedupe ON dispatches(job, source_ref);
+CREATE INDEX IF NOT EXISTS dispatch_state ON dispatches(state, id);

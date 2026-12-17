@@ -1,0 +1,52 @@
+import { readFileSync } from "node:fs";
+import { db } from "./db/index.mjs";
+import { log } from "./log.mjs";
+
+const MAX_DEPTH = 3;
+const MAX_PER_DAY = 40;
+
+const jobs = JSON.parse(readFileSync("config/jobs.json", "utf8")).jobs;
+const byId = new Map(jobs.map((j) => [j.id, j]));
+
+export function downstreamOf(engine) {
+  return jobs.filter((j) => (j.from ?? []).includes(engine));
+}
+
+export function enqueue(jobId, sourceEngine, sourceRef, payload, depth = 0) {
+  if (depth > MAX_DEPTH) { log("dispatch", "warn", "depth_exceeded", { jobId, depth }); return { skipped: "depth" }; }
+  const job = byId.get(jobId);
+  if (!job) return { skipped: "unknown_job" };
+
+  const today = new Date().toISOString().slice(0, 10);
+  const n = db().prepare("SELECT COUNT(*) n FROM dispatches WHERE job=? AND created_at LIKE ?").get(jobId, `${today}%`).n;
+  if (n >= (job.per_day ?? MAX_PER_DAY)) { log("dispatch", "warn", "daily_cap", { jobId, n }); return { skipped: "daily_cap" }; }
+
+  const r = db().prepare(`INSERT OR IGNORE INTO dispatches(job,source_engine,source_ref,payload,depth,created_at)
+    VALUES(?,?,?,?,?,?)`).run(jobId, sourceEngine, sourceRef, JSON.stringify(payload), depth, new Date().toISOString());
+  return { enqueued: r.changes === 1, deduped: r.changes === 0 };
+}
+
+export function pending(limit = 10) {
+  return db().prepare("SELECT * FROM dispatches WHERE state='pending' ORDER BY depth, id LIMIT ?").all(limit);
+}
+
+export function claim(id) {
+  return db().prepare("UPDATE dispatches SET state='running', ran_at=? WHERE id=? AND state='pending'")
+    .run(new Date().toISOString(), id).changes === 1;
+}
+
+export function finish(id, error = null) {
+  db().prepare("UPDATE dispatches SET state=?, error=? WHERE id=?").run(error ? "failed" : "done", error, id);
+}
+
+export function fanOut(engine, items) {
+  const targets = downstreamOf(engine);
+  let n = 0;
+  for (const it of items) {
+    const ref = it.artifact_hash ?? it.key ?? JSON.stringify(it).slice(0, 64);
+    for (const t of targets) if (enqueue(t.id, engine, ref, it, (it.__depth ?? 0) + 1).enqueued) n++;
+  }
+  return n;
+}
+
+export const engineOf = (jobId) => byId.get(jobId)?.engine ?? jobId;
