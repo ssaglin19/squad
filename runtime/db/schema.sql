@@ -19,4 +19,5 @@ CREATE TABLE IF NOT EXISTS findings(id INTEGER PRIMARY KEY, agent TEXT NOT NULL,
 CREATE INDEX IF NOT EXISTS finding_agent_sev ON findings(agent, severity);
 
 CREATE TABLE IF NOT EXISTS published(idempotency_key TEXT PRIMARY KEY, proposal_hash TEXT NOT NULL,
-  channel TEXT NOT NULL, external_id TEXT, rollback TEXT, at TEXT NOT NULL, approved_by TEXT NOT NULL);
+  channel TEXT NOT NULL, adapter TEXT NOT NULL DEFAULT 'file', state TEXT NOT NULL DEFAULT 'pending',
+  external_id TEXT, rollback TEXT, at TEXT NOT NULL, approved_by TEXT NOT NULL);

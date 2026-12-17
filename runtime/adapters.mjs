@@ -1,4 +1,5 @@
-import { appendFileSync, mkdirSync } from "node:fs";
+import { appendFileSync, writeFileSync, readFileSync, existsSync, mkdirSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { enqueueReview } from "./review.mjs";
@@ -78,3 +79,58 @@ export const ADAPTERS = {
     return items.length;
   }
 };
+
+const dir = ".outbox";
+
+const file = {
+  name: "file",
+  async recordRollback(proposal, channel) {
+    const key = createHash("sha256").update(JSON.stringify(proposal)).digest("hex").slice(0, 16);
+    const path = `${dir}/${channel}-${key}.json`;
+    return { kind: "file", path, existed: existsSync(path) };
+  },
+  async send(proposal, channel, token) {
+    writeFileSync(token.path, JSON.stringify(proposal, null, 2));
+    return { id: token.path };
+  },
+  async rollback(token) {
+    if (!token.existed && existsSync(token.path)) writeFileSync(token.path, "{}");
+    return { ok: true };
+  },
+};
+
+const webhook = {
+  name: "webhook",
+  async recordRollback(proposal, channel) {
+    const res = await fetch(`${process.env.PUBLISH_WEBHOOK}/rollback-token`, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${process.env.PUBLISH_KEY}` },
+      body: JSON.stringify({ channel, proposal_hash: createHash("sha256").update(JSON.stringify(proposal)).digest("hex") }),
+    });
+    if (!res.ok) throw new Error(`rollback token failed: ${res.status}`);
+    return res.json();
+  },
+  async send(proposal, channel, token) {
+    const res = await fetch(`${process.env.PUBLISH_WEBHOOK}/send`, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${process.env.PUBLISH_KEY}` },
+      body: JSON.stringify({ channel, token, proposal }),
+    });
+    if (!res.ok) throw new Error(`send failed: ${res.status}`);
+    return res.json();
+  },
+  async rollback(token) {
+    const res = await fetch(`${process.env.PUBLISH_WEBHOOK}/rollback`, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${process.env.PUBLISH_KEY}` },
+      body: JSON.stringify(token),
+    });
+    return { ok: res.ok };
+  },
+};
+
+export function adapter(name) {
+  if (name === "file") return file;
+  if (name === "webhook" && process.env.PUBLISH_WEBHOOK && process.env.PUBLISH_KEY) return webhook;
+  throw new Error(`adapter unavailable: ${name}`);
+}

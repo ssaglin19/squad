@@ -29,5 +29,5 @@
   "postprocess": "draft",
   "gate": { "min_severity": 60, "min_confidence": 0.75, "max_review": 8 },
   "retry": { "max": 1, "on": ["schema_invalid"] },
-  "delivery": { "channel": "review:drafts", "approval_required": true }
+  "delivery": { "channel": "review:drafts", "scope": "run", "approval_required": true }
 }

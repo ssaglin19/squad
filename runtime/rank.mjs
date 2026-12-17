@@ -10,13 +10,13 @@ export function orderItems(items, { capacity, inFlight = [] }) {
   }
 
   const scored = unique.map((it) => ({
-    ...it,
+    item: it,
     score: Math.round((it.impact ?? 0) * EFFORT[it.effort]),
   }));
 
-  scored.sort((a, b) => b.score - a.score || a.key.localeCompare(b.key));
+  scored.sort((a, b) => b.score - a.score || a.item.key.localeCompare(b.item.key));
 
-  const kept = scored.slice(0, capacity);
+  const kept = scored.slice(0, capacity).map(({ item }) => item);
   return { items: kept, cut: scored.length - kept.length };
 }
 

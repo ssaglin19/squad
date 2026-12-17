@@ -37,5 +37,5 @@
   "postprocess": "rank",
   "gate": { "min_severity": 60, "min_confidence": 0.75, "max_review": 8 },
   "retry": { "max": 1, "on": ["schema_invalid"] },
-  "delivery": { "channel": "review:plans", "approval_required": true }
+  "delivery": { "channel": "review:plans", "scope": "run", "approval_required": true }
 }

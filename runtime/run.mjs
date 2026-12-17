@@ -1,9 +1,10 @@
 import { admit, settle, effectiveBudget, applySourceShare, applyGroupCap } from "./governor.mjs";
-import { deliverable } from "./router.mjs";
+import { deliverable, route } from "./router.mjs";
 import { validate } from "./validate.mjs";
 import { get } from "./artifacts.mjs";
 import { findings } from "./store.mjs";
 import { POSTPROCESS } from "./postprocess.mjs";
+import { verifyOutput } from "./verify.mjs";
 import { ADAPTERS } from "./adapters.mjs";
 import { invokeAgent } from "./invoke.mjs";
 
@@ -41,7 +42,13 @@ export async function run(contract, input, invoke = invokeAgent, { dry = false, 
 
   if (errs.length) { log(id, "error", "dropped:schema", { errs: errs.slice(0, 5) }); return { dropped: "schema_invalid", errs }; }
 
-  let items = Array.isArray(out.findings) ? out.findings
+  const v = verifyOutput(out, contract);
+  if (!v.ok) { log(id, "warn", "verify_failed", { why: v.why }); }
+
+  const scope = contract.delivery?.scope ?? "item";
+  let items = scope === "run"
+    ? [{ severity: out.severity, confidence: out.confidence, __whole: true }]
+    : Array.isArray(out.findings) ? out.findings
     : Array.isArray(out.opportunities) ? out.opportunities
     : Array.isArray(out.proposals) ? out.proposals
     : Array.isArray(out.tiers_reported) ? out.tiers_reported
@@ -56,6 +63,11 @@ export async function run(contract, input, invoke = invokeAgent, { dry = false, 
 
   const buckets = { deliver: [], review: [], sheet: [], drop: [] };
   for (const it of items) {
+    if (it.__whole) {
+      const dest = v.ok ? route(it, contract.gate) : "review";
+      buckets[dest].push(out);
+      continue;
+    }
     const artifact = it.artifact_hash ? get(it.artifact_hash) : null;
     const { dest, evidence } = deliverable(it, contract.gate, artifact);
     if (!evidence.ok) log(id, "info", "evidence_fail", { why: evidence.why });
