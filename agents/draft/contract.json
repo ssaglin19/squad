@@ -26,6 +26,7 @@
         "artifact_hash": { "type": ["string", "null"], "pattern": "^sha256:[a-f0-9]{64}$" }
       } } }
   } },
+  "postprocess": "draft",
   "gate": { "min_severity": 60, "min_confidence": 0.75, "max_review": 8 },
   "retry": { "max": 1, "on": ["schema_invalid"] },
   "delivery": { "channel": "review:drafts", "approval_required": true }

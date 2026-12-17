@@ -3,6 +3,7 @@ import { deliverable } from "./router.mjs";
 import { validate } from "./validate.mjs";
 import { get } from "./artifacts.mjs";
 import { findings } from "./store.mjs";
+import { POSTPROCESS } from "./postprocess.mjs";
 import { ADAPTERS } from "./adapters.mjs";
 import { invokeAgent } from "./invoke.mjs";
 
@@ -30,6 +31,11 @@ export async function run(contract, input, invoke = invokeAgent, { dry = false, 
     log(id, "warn", "schema_invalid", { attempt: i, errs: errs.slice(0, 5) });
   }
   const fallback = Math.ceil(JSON.stringify(out ?? "").length / 4) * ({ extract: 1, judge: 3, synthesise: 8 }[contract.model_class]);
+  if (contract.postprocess && POSTPROCESS[contract.postprocess]) {
+    out = POSTPROCESS[contract.postprocess](out, contract, input);
+    errs = validate(out, contract.output);
+  }
+
   const actual = tokens ?? fallback;
   if (!dry) settle(contract, a.est, actual);
 
@@ -40,6 +46,7 @@ export async function run(contract, input, invoke = invokeAgent, { dry = false, 
     : Array.isArray(out.proposals) ? out.proposals
     : Array.isArray(out.tiers_reported) ? out.tiers_reported
     : Array.isArray(out.flagged) ? out.flagged
+    : Array.isArray(out.items) ? out.items
     : [];
 
   if (contract.gate?.max_per_competitor) {
