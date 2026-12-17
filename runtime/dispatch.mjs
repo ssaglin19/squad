@@ -26,10 +26,13 @@ export function applyOverrides(base, overrides = {}) {
   return merge(base, overrides);
 }
 
+const ENGINE_CONTRACT = { watch: "watcher" };
+
 export function contractForJob(jobId) {
   const job = byId.get(jobId);
   const engine = job?.engine ?? engineOfContract(jobId);
-  const base = JSON.parse(readFileSync(`agents/${engine}/contract.json`, "utf8"));
+  const contractId = ENGINE_CONTRACT[engine] ?? engine;
+  const base = JSON.parse(readFileSync(`agents/${contractId}/contract.json`, "utf8"));
   return applyOverrides(base, job?.overrides ?? {});
 }
 

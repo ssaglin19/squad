@@ -1,25 +1,39 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { seedJob, slotRef, defaultPayload } from "./seed.mjs";
+import { seedJob, slotRef, defaultPayloads, defaultPayload } from "./seed.mjs";
 import { db } from "./db/index.mjs";
 import { contractForJob, applyOverrides, jobConfig } from "./dispatch.mjs";
+import { snapshots } from "./store.mjs";
 
 const nonce = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 const clean = () => db().prepare("DELETE FROM dispatches WHERE source_ref LIKE ?").run(`${nonce}%`);
 
-test("seedJob enqueues once and dedupes the same ref", () => {
+test("seedJob enqueues pricing once per competitor and dedupes the same ref", () => {
   clean();
+  snapshots.set("https://competitor-a.example", {
+    pricing: { value: "$49/mo", confidence: 1.0, observed: "$49/mo", evidence_excerpt: "$49/mo", source: "https://competitor-a.example/pricing", artifact_hash: "sha256:" + "a".repeat(64), fetched_at: new Date().toISOString() }
+  });
   const ref = `${nonce}-pricing`;
   const a = seedJob("pricing", { ref });
   const b = seedJob("pricing", { ref });
   assert.equal(a.enqueued, true);
   assert.equal(b.deduped, true);
-  const row = db().prepare("SELECT * FROM dispatches WHERE job=? AND source_ref=?").get("pricing", ref);
-  assert.equal(JSON.parse(row.payload).job, "pricing");
+  assert.equal(a.rows.length, 2);
+  const rows = db().prepare("SELECT * FROM dispatches WHERE job=? AND source_ref LIKE ?").all("pricing", `${ref}%`);
+  assert.equal(rows.length, 2);
+  const payloads = rows.map((r) => JSON.parse(r.payload));
+  assert.ok(payloads.some((p) => p.subject === "https://competitor-a.example" && p.signals.length === 1));
+  assert.ok(payloads.every((p) => p.subject !== "https://example.com"));
 });
 
-test("seedJob rejects unknown jobs", () => {
+test("seedJob rejects unknown jobs and non-dispatchable publish", () => {
   assert.equal(seedJob("nope-xyz", { ref: `${nonce}-x` }).skipped, "unknown_job");
+  assert.equal(seedJob("publisher", { ref: `${nonce}-p` }).skipped, "not_dispatchable");
+});
+
+test("watch jobs resolve to the watcher contract", () => {
+  assert.equal(contractForJob("watcher").id, "watcher");
+  assert.equal(contractForJob("rivals").id, "watcher");
 });
 
 test("slotRef buckets daily and hourly cadences", () => {
@@ -28,12 +42,13 @@ test("slotRef buckets daily and hourly cadences", () => {
   assert.equal(slotRef({ id: "watcher", cadence: "0 * * * *" }, now), "watcher:2026-12-17T08");
 });
 
-test("defaultPayload carries the job id and estimate target context", () => {
+test("defaultPayloads carries the job id and estimate target context", () => {
+  const payloads = defaultPayloads(jobConfig("pricing"));
+  assert.equal(payloads.length, 2);
+  assert.ok(payloads.every((p) => p.job === "pricing"));
+  assert.ok(payloads.every((p) => p.target));
   const p = defaultPayload(jobConfig("pricing"));
   assert.equal(p.job, "pricing");
-  assert.ok(p.subject);
-  assert.ok(p.target);
-  assert.ok(Array.isArray(p.signals));
 });
 
 test("per-job overrides deep-merge without mutating base", () => {
