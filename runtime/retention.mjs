@@ -1,6 +1,4 @@
-import { existsSync, unlinkSync } from "node:fs";
-import { join } from "node:path";
-import { archive, drop, index } from "./artifacts.mjs";
+import { artifacts } from "./store.mjs";
 import { log } from "./log.mjs";
 
 const ARCHIVE_AFTER_DAYS = Number(process.env.RETENTION_ARCHIVE_DAYS ?? 30);
@@ -8,31 +6,18 @@ const DELETE_AFTER_DAYS = Number(process.env.RETENTION_DELETE_DAYS ?? 90);
 const DAY = 864e5;
 
 export function sweepArtifacts({ pinned = new Set(), now = new Date() } = {}) {
-  const idx = index();
-  const result = { archived: 0, deleted: 0, pinnedSkipped: 0, live: 0 };
+  const expiredBefore = new Date(now - 0).toISOString();
+  const createdBefore = new Date(now - ARCHIVE_AFTER_DAYS * DAY).toISOString();
+  const archivedBefore = new Date(now - DELETE_AFTER_DAYS * DAY).toISOString();
 
-  for (const [key, rec] of Object.entries(idx)) {
-    const age = (now - new Date(rec.created_at)) / DAY;
-    const expired = new Date(rec.expires_at) <= now;
+  const rows = artifacts.sweepable(expiredBefore, createdBefore, archivedBefore);
+  const pinnedLive = artifacts.pinned([...pinned]);
+  const result = { archived: 0, deleted: 0, pinnedSkipped: 0 };
 
-    if (pinned.has(rec.hash)) { result.pinnedSkipped++; continue; }
-
-    if (rec.state === "archived") {
-      if ((now - new Date(rec.archived_at)) / DAY >= DELETE_AFTER_DAYS) {
-        const p = join(".artifacts/archive", key);
-        if (existsSync(p)) unlinkSync(p);
-        drop(key);
-        result.deleted++;
-      }
-      continue;
-    }
-
-    if (expired || age >= ARCHIVE_AFTER_DAYS) {
-      archive(key);
-      result.archived++;
-      continue;
-    }
-    result.live++;
+  for (const row of rows) {
+    if (pinnedLive.has(row.hash)) { result.pinnedSkipped++; continue; }
+    if (row.state === "archived") { artifacts.drop(row.hash); result.deleted++; }
+    else if (artifacts.archive(row.hash)) result.archived++;
   }
 
   log("retention", "info", "sweep", result);

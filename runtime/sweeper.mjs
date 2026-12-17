@@ -1,13 +1,13 @@
 import { sweep } from "./router.mjs";
+import { opportunities } from "./store.mjs";
 import { log } from "./log.mjs";
 
 const MAX_REVIEW_DAYS = 45;
 const stats = { retired: 0, reaffirmed: 0, extended: 0 };
 
-export async function sweepAll(store, refetch, matches, stillHolds, now = new Date()) {
+export async function sweepAll(refetch, matches, stillHolds, now = new Date()) {
   const results = [];
-  for (const opp of await store.open()) {
-    if (new Date(opp.review_by) > now) continue;
+  for (const opp of opportunities.due(now.toISOString())) {
     const current = await refetch(opp);
     const decision = current
       ? sweep(opp, current, matches, stillHolds)
@@ -21,7 +21,7 @@ export async function sweepAll(store, refetch, matches, stillHolds, now = new Da
     }
     if (decision.action === "retire") stats.retired++;
     if (decision.action === "reaffirm") stats.reaffirmed++;
-    await store.apply(opp.id, decision);
+    opportunities.apply(opp.id, decision);
     log("sweeper", "info", decision.action, { id: opp.id, reason: decision.reason });
     results.push({ id: opp.id, ...decision });
   }

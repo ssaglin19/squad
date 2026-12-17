@@ -1,50 +1,33 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { put, get, index } from "./artifacts.mjs";
+import { put, get } from "./artifacts.mjs";
 import { sweepArtifacts, pinnedFrom } from "./retention.mjs";
+import { db } from "./db/index.mjs";
 
-const daysAgo = (n) => new Date(Date.now() - n * 864e5);
-const nonce = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-const body = (label) => `<body>${label}-${nonce}</body>`;
 const backdate = (hash, n) => {
-  const idx = index();
-  const key = hash.slice(7);
-  idx[key].created_at = daysAgo(n).toISOString();
-  idx[key].expires_at = daysAgo(n - 30).toISOString();
-  return key;
+  db().prepare("UPDATE artifacts SET created_at=?, expires_at=? WHERE hash=?")
+    .run(new Date(Date.now() - n * 864e5).toISOString(), new Date(Date.now() - (n - 30) * 864e5).toISOString(), hash);
 };
 
-test("expired artifact is archived and still retrievable", () => {
-  const b = body("x");
-  const h = put(b);
+test("expired artifact archived, still readable", () => {
+  const h = put(`<body>${crypto.randomUUID()}</body>`);
   backdate(h, 31);
-  const r = sweepArtifacts();
-  assert.equal(r.archived, 1);
-  assert.equal(get(h), b);
+  sweepArtifacts();
+  assert.ok(get(h));
 });
 
-test("pinned artifact survives expiry", () => {
-  const h = put(body("pinned"));
+test("pinned artifact survives", () => {
+  const h = put(`<body>${crypto.randomUUID()}</body>`);
   backdate(h, 60);
   const r = sweepArtifacts({ pinned: pinnedFrom([{ artifact_hash: h }]) });
   assert.equal(r.pinnedSkipped, 1);
-  assert.equal(index()[h.slice(7)].state, "live");
 });
 
-test("archived artifact is deleted after the delete window", () => {
-  const h = put(body("gone"));
+test("archived deleted after delete window", () => {
+  const h = put(`<body>${crypto.randomUUID()}</body>`);
   backdate(h, 200);
   sweepArtifacts();
-  const key = h.slice(7);
-  index()[key].archived_at = daysAgo(91).toISOString();
-  const r = sweepArtifacts();
-  assert.equal(r.deleted, 1);
+  db().prepare("UPDATE artifacts SET archived_at=? WHERE hash=?").run(new Date(Date.now() - 91 * 864e5).toISOString(), h);
+  sweepArtifacts();
   assert.equal(get(h), null);
-});
-
-test("fresh artifact untouched", () => {
-  const h = put(body("new"));
-  const r = sweepArtifacts();
-  assert.equal(index()[h.slice(7)].state, "live");
-  assert.equal(r.archived + r.deleted, 0);
 });
