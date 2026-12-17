@@ -1,0 +1,43 @@
+{
+  "id": "estimate", "version": 1, "owner": "strategy@yourco", "cadence": "on_dispatch",
+  "tier": "estimate", "model_class": "judge", "priority": 1, "trigger": { "type": "dispatch" },
+  "credits": { "per_run_max": 60, "per_day_max": 120 },
+  "governor": { "source_share_max": null, "rate_target_per_day": null, "breaker_over_factor": 2, "breaker_consecutive": 3, "digest_after_silent_days": 5 },
+  "input": { "type": "object", "required": ["job", "subject", "target", "signals"], "properties": {
+    "job": { "enum": ["positioning", "benchmark", "pricing"] },
+    "subject": { "type": "string", "format": "uri" },
+    "target": { "type": "string", "maxLength": 120 },
+    "signals": { "type": "array", "items": { "type": "object" } }
+  } },
+  "output": { "type": "object", "required": ["job", "subject", "branch", "direct_value", "numeric_estimate", "label_estimate", "range_min", "range_max", "spread_ratio", "agreement", "confidence", "severity", "signals", "gaps"], "properties": {
+    "job": { "enum": ["positioning", "benchmark", "pricing"] },
+    "subject": { "type": "string" },
+    "branch": { "enum": ["direct", "triangulated"] },
+    "direct_value": { "type": ["string", "null"], "maxLength": 200 },
+    "numeric_estimate": { "type": ["number", "null"] },
+    "label_estimate": { "type": ["string", "null"], "maxLength": 200 },
+    "range_min": { "type": ["number", "null"] },
+    "range_max": { "type": ["number", "null"] },
+    "spread_ratio": { "type": ["number", "null"] },
+    "agreement": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+    "severity": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "confidence": { "type": "number", "enum": [0.4, 0.5, 0.6, 0.75, 1.0] },
+    "gaps": { "type": "array", "items": { "type": "string" } },
+    "signals": { "type": "array", "items": { "type": "object",
+      "required": ["kind", "value", "numeric_value", "weight", "source", "accepted", "reject_reason", "artifact_hash"],
+      "properties": {
+        "kind": { "type": "string", "maxLength": 40 },
+        "value": { "type": "string", "maxLength": 200 },
+        "numeric_value": { "type": ["number", "null"] },
+        "weight": { "type": "number", "minimum": 0, "maximum": 1 },
+        "source": { "type": "string", "format": "uri" },
+        "accepted": { "type": "boolean" },
+        "reject_reason": { "type": ["string", "null"], "maxLength": 120 },
+        "artifact_hash": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" }
+      } } }
+  } },
+  "postprocess": "estimate",
+  "gate": { "min_severity": 0, "min_confidence": 0.5, "max_review": 10 },
+  "retry": { "max": 1, "on": ["schema_invalid"] },
+  "delivery": { "channel": "sheet:estimates", "approval_required": false, "scope": "run" }
+}

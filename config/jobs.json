@@ -17,8 +17,8 @@
     { "id": "geo", "engine": "audit", "checks": ["ai_citation", "entity_presence"], "cadence": "0 6 * * 3" },
 
     { "id": "pricing", "engine": "estimate", "fields": ["price", "tier", "discount"], "signals": 7, "cadence": "0 8 * * 1" },
-    { "id": "positioning", "engine": "estimate", "fields": ["claim", "audience", "category"], "signals": 5, "cadence": "0 8 * * 1" },
-    { "id": "benchmark", "engine": "estimate", "fields": ["metric", "peer_set"], "signals": 4, "cadence": "0 8 1 * *" },
+    { "id": "positioning", "engine": "estimate", "fields": ["claim", "audience", "category"], "signals": 5, "owner_role": "growth", "cadence": "0 8 * * 1" },
+    { "id": "benchmark", "engine": "estimate", "fields": ["metric", "peer_set"], "signals": 4, "owner_role": "growth", "cadence": "0 8 1 * *" },
 
     { "id": "opportunity-research", "engine": "rank", "from": ["watch", "audit", "estimate"], "capacity": 12, "owner_role": "growth", "cadence": "0 9 1 * *" },
     { "id": "marketing", "engine": "rank", "from": ["rank"], "capacity": 6, "owner_role": "growth", "cadence": "0 9 2 * *" },

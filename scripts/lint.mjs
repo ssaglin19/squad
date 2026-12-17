@@ -82,7 +82,17 @@ for (const id of readdirSync(ROOT)) {
 
   const isRank = contract.tier === "rank";
   const isDraft = contract.tier === "draft";
-  if (isRank) {
+  const isEstimate = contract.tier === "estimate";
+  if (isEstimate) {
+    const req = out.required ?? [];
+    if (!req.includes("branch")) bad(id, "estimate must declare branch");
+    if (!req.includes("signals")) bad(id, "estimate must include signals");
+    if (!out.properties?.confidence?.enum) bad(id, "confidence is not an enum");
+    const sig = out.properties?.signals?.items;
+    if (!sig?.required?.includes("accepted")) bad(id, "signals must record accepted");
+    if (!sig?.required?.includes("source")) bad(id, "signals must carry source");
+    if (!sig?.required?.includes("artifact_hash")) bad(id, "signals must carry artifact_hash");
+  } else if (isRank) {
     const req = out.required ?? [];
     if (!req.includes("citations")) bad(id, "rank must require citations");
     if (!req.includes("branch")) bad(id, "rank must declare branch");

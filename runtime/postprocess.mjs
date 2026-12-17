@@ -1,4 +1,5 @@
 import { orderItems, validateItems } from "./rank.mjs";
+import { aggregate } from "./estimate.mjs";
 
 export const POSTPROCESS = {
   rank(out, _contract, input) {
@@ -11,6 +12,10 @@ export const POSTPROCESS = {
     for (const k of unsourced) gaps.push(`dropped unsourced item: ${k}`);
     const kept = items.filter((i) => !unsourced.includes(i.key));
     return { ...out, items: kept, cut: cut + unsourced.length, gaps };
+  },
+
+  estimate(out, _contract, input) {
+    return aggregate(out, input.job);
   },
 
   draft(out) {
