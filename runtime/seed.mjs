@@ -17,6 +17,8 @@ function targetsConfig() {
 function signalsFromSnapshot(competitor, snapshot) {
   const signals = [];
   for (const [field, cell] of Object.entries(snapshot ?? {})) {
+    const kind = field === "price" ? "pricing" : field;
+    if (kind !== "pricing" && kind !== "tier") continue;
     if (!cell || cell.value == null) continue;
     const raw = cell.value;
     const numeric = typeof raw === "number" ? raw : Number(String(raw).replace(/[^0-9.]+/g, ""));
@@ -24,7 +26,7 @@ function signalsFromSnapshot(competitor, snapshot) {
     const confidence = typeof cell.confidence === "number" ? cell.confidence : 0.5;
     const accepted = confidence >= 0.5;
     signals.push({
-      kind: field,
+      kind,
       value: String(raw),
       numeric_value: numericValue,
       weight: confidence,

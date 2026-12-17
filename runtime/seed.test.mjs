@@ -11,7 +11,8 @@ const clean = () => db().prepare("DELETE FROM dispatches WHERE source_ref LIKE ?
 test("seedJob enqueues pricing once per competitor and dedupes the same ref", () => {
   clean();
   snapshots.set("https://competitor-a.example", {
-    pricing: { value: "$49/mo", confidence: 1.0, observed: "$49/mo", evidence_excerpt: "$49/mo", source: "https://competitor-a.example/pricing", artifact_hash: "sha256:" + "a".repeat(64), fetched_at: new Date().toISOString() }
+    pricing: { value: "$49/mo", confidence: 1.0, observed: "$49/mo", evidence_excerpt: "$49/mo", source: "https://competitor-a.example/pricing", artifact_hash: "sha256:" + "a".repeat(64), fetched_at: new Date().toISOString() },
+    positioning: { value: "for teams", confidence: 1.0, observed: "for teams", evidence_excerpt: "for teams", source: "https://competitor-a.example", artifact_hash: "sha256:" + "b".repeat(64), fetched_at: new Date().toISOString() }
   });
   const ref = `${nonce}-pricing`;
   const a = seedJob("pricing", { ref });
@@ -23,6 +24,7 @@ test("seedJob enqueues pricing once per competitor and dedupes the same ref", ()
   assert.equal(rows.length, 2);
   const payloads = rows.map((r) => JSON.parse(r.payload));
   assert.ok(payloads.some((p) => p.subject === "https://competitor-a.example" && p.signals.length === 1));
+  assert.ok(payloads.find((p) => p.subject === "https://competitor-a.example").signals.every((s) => s.kind === "pricing" || s.kind === "tier"));
   assert.ok(payloads.every((p) => p.subject !== "https://example.com"));
 });
 
