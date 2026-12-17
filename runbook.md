@@ -8,10 +8,12 @@ Three weeks of open gates, then derive. Nothing is delivered during backfill —
 - Set `BACKFILL=1` in the cron environment for the three weeks
 - Set every `credits.*` and the pool to 10x
 
-## 2. Open the gates
+## 2. Preflight and open the gates
 ```
+node scripts/preflight.mjs
 node scripts/gates.mjs backfill
 ```
+Fix every `FAIL` before the first tick; `warn` lines are expected until docs/corpus and pool exist.
 min_severity 0, min_confidence 1.0 — so the matrix routes everything to `deliver` or `sheet`, and nothing hides in `review`.
 
 ## 3. Feed
