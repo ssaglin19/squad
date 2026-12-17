@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { run } from "./run.mjs";
-import { put } from "./artifacts.mjs";
+import { put, get } from "./artifacts.mjs";
+import { db } from "./db/index.mjs";
 
 const contract = {
   id: "t", model_class: "extract", priority: 1,
@@ -88,4 +89,24 @@ test("observed not in excerpt demotes to review", async () => {
   assert.equal(r.summary.review, 1);
   assert.equal(r.summary.delivered, 0);
   assert.deepEqual(calls, []);
+});
+
+test("BACKFILL=1 suppresses delivery adapters but still records findings", async () => {
+  const hash = put(`<body>No h1 ${crypto.randomUUID()}</body>`);
+  const body = get(hash);
+  const observed = "No h1";
+  const { calls, adapters } = slackSpy();
+  const before = db().prepare("SELECT COUNT(*) n FROM findings WHERE agent=?").get(contract.id).n;
+  process.env.BACKFILL = "1";
+  try {
+    const r = await run(contract, {}, async () => ({ findings: [
+      { severity: 90, confidence: 0.6, observed, evidence_excerpt: body, artifact_hash: hash },
+    ] }), { dry: true, adapters });
+    assert.equal(r.summary.delivered, 1);
+    assert.deepEqual(calls, []);
+    const after = db().prepare("SELECT COUNT(*) n FROM findings WHERE agent=?").get(contract.id).n;
+    assert.equal(after, before + 1);
+  } finally {
+    delete process.env.BACKFILL;
+  }
 });

@@ -71,11 +71,12 @@ export async function run(contract, input, invoke = invokeAgent, { dry = false, 
   const channels = { ...ADAPTERS, ...adapters };
   const channel = contract.delivery.channel.split(":")[0];
   const adapter = channels[channel];
-  if (delivered.length) {
+  const BACKFILL = process.env.BACKFILL === "1";
+  if (delivered.length && !BACKFILL) {
     if (!adapter) throw new Error(`No adapter for channel: ${channel}`);
     await adapter(delivered, { contract });
   }
-  if (reviewItems.length) await channels.review(reviewItems, { contract });
+  if (reviewItems.length && !BACKFILL) await channels.review(reviewItems, { contract });
 
   log(id, "info", "done", summary);
   return { summary, out };

@@ -5,6 +5,7 @@ Three weeks of open gates, then derive. Nothing is delivered during backfill —
 ## 1. Configure
 - `config/targets.json`: real origin, money paths, competitors
 - `MODEL_BASE_URL`, `MODEL_API_KEY`, `MODEL_EXTRACT`, `MODEL_JUDGE`, `MODEL_SYNTHESISE`
+- Set `BACKFILL=1` in the cron environment for the three weeks
 - Set every `credits.*` and the pool to 10x
 
 ## 2. Open the gates
@@ -36,7 +37,7 @@ node scripts/calibrate.mjs watcher
 Reads the histogram, reports precision per band, suggests the lowest band clearing 0.70 with at least five samples.
 
 ## 7. Close
-Set `min_severity` from the suggestion, `min_confidence` back to the contract default, `node scripts/gates.mjs restore` for the rest.
+Set `min_severity` from the suggestion, `min_confidence` back to the contract default, `node scripts/gates.mjs restore` for the rest, and unset `BACKFILL`.
 
 ## 8. Tighten ceilings
 Divide the observed month's spend by your target and scale the pool. Leave the breaker alone — if it fired twice on one agent, it's wrong, not the agent.
