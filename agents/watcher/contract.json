@@ -1,0 +1,33 @@
+{
+  "id": "watcher", "version": 1, "owner": "growth@yourco", "cadence": "0 * * * *",
+  "model_class": "extract", "priority": 3, "trigger": { "type": "intake" },
+  "credits": { "per_run_max": 25, "per_day_max": 150 },
+  "governor": { "source_share_max": 0.3, "rate_target_per_day": 12, "breaker_over_factor": 2, "breaker_consecutive": 3, "digest_after_silent_days": 5 },
+  "input": { "type": "object", "required": ["entities", "items"], "properties": {
+    "entities": { "type": "array", "items": { "type": "string" } },
+    "items": { "type": "array", "items": { "type": "object" } }
+  } },
+  "output": { "type": "object", "required": ["flagged", "noise_count", "grey_count"], "properties": {
+    "noise_count": { "type": "integer", "minimum": 0, "maximum": 100000 },
+    "grey_count": { "type": "integer", "minimum": 0, "maximum": 100000 },
+    "flagged": { "type": "array", "maxItems": 12, "items": { "type": "object",
+      "required": ["relevance", "claim_class", "source_type", "corroboration", "severity", "confidence", "observed", "evidence_excerpt", "source", "artifact_hash", "fetched_at", "suggest_watchlist"],
+      "properties": {
+        "relevance": { "type": "integer", "minimum": 3, "maximum": 5 },
+        "claim_class": { "enum": ["pricing_funding_mna", "disruption_personnel", "launch", "roundup", "opinion"] },
+        "source_type": { "enum": ["controlled", "filing", "trade", "review", "social", "aggregator"] },
+        "corroboration": { "enum": ["multi", "single", "social_only"] },
+        "severity": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "confidence": { "type": "number", "enum": [0.4, 0.5, 0.6, 0.75, 1.0] },
+        "observed": { "type": "string", "maxLength": 200 },
+        "evidence_excerpt": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "source": { "type": "string", "format": "uri" },
+        "artifact_hash": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+        "fetched_at": { "type": "string", "format": "date-time" },
+        "suggest_watchlist": { "type": "boolean" }
+      } } }
+  } },
+  "gate": { "min_severity": 55, "min_confidence": 0.5, "max_review": 6 },
+  "retry": { "max": 1, "on": ["schema_invalid"] },
+  "delivery": { "channel": "slack:#watch", "approval_required": false }
+}

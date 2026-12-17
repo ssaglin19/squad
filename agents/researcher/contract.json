@@ -1,0 +1,29 @@
+{
+  "id": "researcher", "version": 1, "owner": "growth@yourco", "cadence": "0 5 * * 1-5",
+  "model_class": "extract", "priority": 2, "trigger": { "type": "cron" },
+  "credits": { "per_run_max": 80, "per_day_max": 120 },
+  "governor": { "source_share_max": 0.5, "rate_target_per_day": null, "breaker_over_factor": 2, "breaker_consecutive": 3, "digest_after_silent_days": 5 },
+  "input": { "type": "object", "required": ["competitors", "fields"], "properties": {
+    "competitors": { "type": "array", "items": { "type": "string", "format": "uri" }, "maxItems": 8 },
+    "fields": { "type": "array", "items": { "enum": ["pricing", "tier", "positioning", "integration", "hiring"] } }
+  } },
+  "output": { "type": "object", "required": ["captured_at", "snapshot", "coverage_ratio", "gaps"], "properties": {
+    "captured_at": { "type": "string", "format": "date-time" },
+    "coverage_ratio": { "type": "number", "minimum": 0, "maximum": 1 },
+    "gaps": { "type": "array", "items": { "type": "string" } },
+    "snapshot": { "type": "object", "additionalProperties": { "type": "object", "additionalProperties": { "type": "object",
+      "required": ["value", "confidence", "observed", "evidence_excerpt", "source", "artifact_hash", "fetched_at"],
+      "properties": {
+        "value": { "type": ["string", "null"] },
+        "confidence": { "type": "number", "enum": [0.4, 0.5, 0.6, 0.75, 1.0] },
+        "observed": { "type": "string", "maxLength": 200 },
+        "evidence_excerpt": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "source": { "type": "string", "format": "uri" },
+        "artifact_hash": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+        "fetched_at": { "type": "string", "format": "date-time" }
+      } } } }
+  } },
+  "gate": { "min_severity": 0, "min_confidence": 0.75, "max_review": 10 },
+  "retry": { "max": 1, "on": ["schema_invalid", "fetch_error"] },
+  "delivery": { "channel": "store:snapshots", "approval_required": false }
+}

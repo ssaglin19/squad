@@ -1,0 +1,8 @@
+{
+  "origin": "https://example.com",
+  "money_paths": ["/", "/pricing", "/signup"],
+  "competitors": ["https://competitor-a.example", "https://competitor-b.example"],
+  "entities": ["Competitor A", "Competitor B"],
+  "fields": ["pricing", "tier", "positioning", "integration", "hiring"],
+  "tiers": ["Starter", "Pro", "Business"]
+}

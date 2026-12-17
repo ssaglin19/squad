@@ -1,0 +1,42 @@
+{
+  "id": "pricing-analyst", "version": 1, "owner": "pricing@yourco", "cadence": "0 8 * * 1",
+  "model_class": "judge", "priority": 1, "trigger": { "type": "cron" },
+  "credits": { "per_run_max": 60, "per_day_max": 60 },
+  "governor": { "source_share_max": null, "rate_target_per_day": null, "breaker_over_factor": 2, "breaker_consecutive": 3, "digest_after_silent_days": 5 },
+  "input": { "type": "object", "required": ["competitor", "tiers"], "properties": {
+    "competitor": { "type": "string", "format": "uri" },
+    "tiers": { "type": "array", "items": { "type": "string" }, "maxItems": 6 }
+  } },
+  "output": { "type": "object", "required": ["competitor", "tiers_reported"], "properties": {
+    "competitor": { "type": "string" },
+    "tiers_reported": { "type": "array", "maxItems": 6, "items": { "type": "object",
+      "required": ["tier", "branch", "observed_price", "estimate", "range", "spread_ratio", "confidence", "triangulation_signals", "observed", "evidence_excerpt", "source", "artifact_hash", "fetched_at"],
+      "properties": {
+        "tier": { "type": "string" },
+        "branch": { "enum": ["direct", "triangulated"] },
+        "observed_price": { "type": ["number", "null"] },
+        "estimate": { "type": ["number", "null"] },
+        "range": { "type": ["object", "null"], "required": ["min", "max"], "properties": { "min": { "type": "number" }, "max": { "type": "number" } } },
+        "spread_ratio": { "type": ["number", "null"] },
+        "confidence": { "type": "number", "enum": [0.4, 0.5, 0.6, 0.75, 1.0] },
+        "observed": { "type": "string", "maxLength": 200 },
+        "evidence_excerpt": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "source": { "type": "string", "format": "uri" },
+        "artifact_hash": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+        "fetched_at": { "type": "string", "format": "date-time" },
+        "triangulation_signals": { "type": "array", "items": { "type": "object",
+          "required": ["kind", "value", "weight", "source", "accepted", "reject_reason"],
+          "properties": {
+            "kind": { "enum": ["calculator_output", "packaging_doc", "partner_reseller", "adjacent_tier", "historical", "review_site", "job_post"] },
+            "value": { "type": "number", "minimum": 0 },
+            "weight": { "type": "number", "minimum": 0, "maximum": 1 },
+            "source": { "type": "string", "format": "uri" },
+            "accepted": { "type": "boolean" },
+            "reject_reason": { "type": ["string", "null"] }
+          } } }
+      } } }
+  } },
+  "gate": { "min_severity": 50, "min_confidence": 0.5, "max_review": 6 },
+  "retry": { "max": 1, "on": ["schema_invalid"] },
+  "delivery": { "channel": "sheet:pricing", "approval_required": false }
+}
