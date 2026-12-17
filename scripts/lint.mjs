@@ -80,19 +80,30 @@ for (const id of readdirSync(ROOT)) {
 
   if (nullableWithoutNull(out).length) bad(id, "nullable property missing null in type");
 
-  const findings = findingSchemas(out);
-  if (findings.length === 0) bad(id, "no finding schema with observed/confidence/evidence");
-  for (const { node, path } of findings) {
-    const props = node.properties ?? {};
-    const req = node.required ?? [];
-    if (!props.confidence?.enum) bad(id, `confidence is not an enum: ${path}confidence`);
-    if (!req.includes("observed")) bad(id, `observed not required: ${path}`);
-    if (!("evidence_excerpt" in props)) bad(id, `evidence_excerpt missing: ${path}`);
-    if (!req.includes("source")) bad(id, `source not required: ${path}`);
-    if (!("artifact_hash" in props)) bad(id, `artifact_hash missing: ${path}`);
-    if (id.includes("gap")) {
-      for (const k of ["kill_criteria", "review_by", "open_question"]) if (!req.includes(k)) bad(id, `${k} not required: ${path}`);
-      if (props.extensions?.maximum !== 2) bad(id, `extensions not capped at 2: ${path}`);
+  const isDraft = contract.tier === "draft";
+  if (isDraft) {
+    const req = out.required ?? [];
+    if (!req.includes("claims")) bad(id, "draft must require claims");
+    const c = out.properties?.claims?.items;
+    if (!c?.required?.includes("artifact_hash")) bad(id, "claims must carry artifact_hash");
+    if (!c?.required?.includes("source")) bad(id, "claims must carry source");
+    if (!out.properties?.confidence?.enum) bad(id, "confidence is not an enum");
+    if (contract.delivery?.approval_required !== true) bad(id, "draft must require approval");
+  } else {
+    const findings = findingSchemas(out);
+    if (findings.length === 0) bad(id, "no finding schema with observed/confidence/evidence");
+    for (const { node, path } of findings) {
+      const props = node.properties ?? {};
+      const req = node.required ?? [];
+      if (!props.confidence?.enum) bad(id, `confidence is not an enum: ${path}confidence`);
+      if (!req.includes("observed")) bad(id, `observed not required: ${path}`);
+      if (!("evidence_excerpt" in props)) bad(id, `evidence_excerpt missing: ${path}`);
+      if (!req.includes("source")) bad(id, `source not required: ${path}`);
+      if (!("artifact_hash" in props)) bad(id, `artifact_hash missing: ${path}`);
+      if (id.includes("gap")) {
+        for (const k of ["kill_criteria", "review_by", "open_question"]) if (!req.includes(k)) bad(id, `${k} not required: ${path}`);
+        if (props.extensions?.maximum !== 2) bad(id, `extensions not capped at 2: ${path}`);
+      }
     }
   }
 

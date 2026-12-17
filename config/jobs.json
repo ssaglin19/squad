@@ -1,0 +1,38 @@
+{
+  "engines": ["watch", "audit", "estimate", "rank", "draft", "publish"],
+  "jobs": [
+    { "id": "watcher", "engine": "watch", "fields": ["news", "funding", "personnel", "launch"], "sources": "intake", "cadence": "0 * * * *" },
+    { "id": "rivals", "engine": "watch", "fields": ["pricing", "tier", "positioning", "integration", "hiring"], "sources": "competitor_pages", "cadence": "0 5 * * 1-5" },
+    { "id": "reviews", "engine": "watch", "fields": ["rating", "review_volume", "complaint_theme"], "sources": "review_sites", "cadence": "0 4 * * *" },
+    { "id": "prompt", "engine": "watch", "fields": ["question", "intent", "volume"], "sources": "ai_engines", "cadence": "0 3 * * 1" },
+    { "id": "fact-check", "engine": "watch", "fields": ["engine_claim", "correct_value"], "sources": "ai_engines", "cadence": "0 3 * * 1" },
+    { "id": "backlink", "engine": "watch", "fields": ["referring_domain", "anchor", "lost"], "sources": "link_index", "cadence": "0 2 * * 1" },
+    { "id": "win-loss", "engine": "watch", "fields": ["loss_reason", "competitor_named"], "sources": "crm_notes", "cadence": "0 2 * * 5" },
+    { "id": "traffic", "engine": "watch", "fields": ["sessions", "source", "page"], "sources": "analytics", "cadence": "0 1 * * *" },
+    { "id": "ad-tracker", "engine": "watch", "fields": ["ad_creative", "landing", "status"], "sources": "ad_libraries", "cadence": "0 */6 * * *" },
+
+    { "id": "site-health", "engine": "audit", "checks": ["indexability", "status", "canonical", "h1", "viewport"], "cadence": "0 6 * * 1" },
+    { "id": "seo", "engine": "audit", "checks": ["title", "meta", "schema", "internal_links"], "cadence": "0 6 * * 3" },
+    { "id": "aeo", "engine": "audit", "checks": ["faq", "answer_block", "schema"], "cadence": "0 6 * * 3" },
+    { "id": "geo", "engine": "audit", "checks": ["ai_citation", "entity_presence"], "cadence": "0 6 * * 3" },
+
+    { "id": "pricing", "engine": "estimate", "fields": ["price", "tier", "discount"], "signals": 7, "cadence": "0 8 * * 1" },
+    { "id": "positioning", "engine": "estimate", "fields": ["claim", "audience", "category"], "signals": 5, "cadence": "0 8 * * 1" },
+    { "id": "benchmark", "engine": "estimate", "fields": ["metric", "peer_set"], "signals": 4, "cadence": "0 8 1 * *" },
+
+    { "id": "opportunity-research", "engine": "rank", "from": ["watch", "audit", "estimate"], "cadence": "0 9 1 * *" },
+    { "id": "marketing", "engine": "rank", "from": ["rank"], "cadence": "0 9 2 * *" },
+    { "id": "content-planner", "engine": "rank", "from": ["rank", "audit"], "cadence": "0 9 3 * *" },
+    { "id": "vyera", "engine": "rank", "from": ["*"], "cadence": "on_demand" },
+
+    { "id": "fixer", "engine": "draft", "asset": "page_diff", "from": ["audit"], "cadence": "on_dispatch" },
+    { "id": "findability-writer", "engine": "draft", "asset": "page", "from": ["rank"], "cadence": "on_dispatch" },
+    { "id": "counter", "engine": "draft", "asset": "reply", "from": ["watch"], "cadence": "on_dispatch" },
+    { "id": "action-plan", "engine": "draft", "asset": "work_items", "from": ["rank"], "cadence": "on_dispatch" },
+    { "id": "essentials", "engine": "draft", "asset": "boilerplate", "from": ["audit"], "cadence": "on_dispatch" },
+    { "id": "designer", "engine": "draft", "asset": "design_brief", "from": ["rank"], "cadence": "on_dispatch" },
+    { "id": "ugc", "engine": "draft", "asset": "ugc_brief", "from": ["rank"], "cadence": "on_dispatch" },
+
+    { "id": "publisher", "engine": "publish", "channels": ["blog", "linkedin", "x", "email"], "cadence": "on_approval" }
+  ]
+}

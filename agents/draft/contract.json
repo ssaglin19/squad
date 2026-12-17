@@ -1,0 +1,32 @@
+{
+  "id": "draft", "version": 1, "owner": "growth@yourco", "cadence": "on_dispatch",
+  "tier": "draft", "model_class": "synthesise", "priority": 2, "trigger": { "type": "dispatch" },
+  "credits": { "per_run_max": 60, "per_day_max": 120 },
+  "governor": { "source_share_max": null, "rate_target_per_day": null, "breaker_over_factor": 2, "breaker_consecutive": 3, "digest_after_silent_days": 5 },
+  "input": { "type": "object", "required": ["job", "finding", "brand_voice", "artifacts"], "properties": {
+    "job": { "enum": ["fixer", "findability-writer", "counter", "action-plan", "essentials", "designer", "ugc"] },
+    "finding": { "type": "object" },
+    "brand_voice": { "type": "string" },
+    "artifacts": { "type": "array", "items": { "type": "string" } }
+  } },
+  "output": { "type": "object", "required": ["job", "asset_type", "body", "claims", "gaps", "severity", "confidence", "applied"], "properties": {
+    "job": { "type": "string" },
+    "asset_type": { "enum": ["page_diff", "page", "reply", "work_items", "boilerplate", "design_brief", "ugc_brief"] },
+    "body": { "type": "string", "maxLength": 4000 },
+    "gaps": { "type": "array", "items": { "type": "string" } },
+    "severity": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "confidence": { "type": "number", "enum": [0.4, 0.5, 0.6, 0.75, 1.0] },
+    "applied": { "const": false },
+    "claims": { "type": "array", "items": { "type": "object",
+      "required": ["text", "claim_type", "source", "artifact_hash"],
+      "properties": {
+        "text": { "type": "string", "maxLength": 200 },
+        "claim_type": { "enum": ["fact", "opinion"] },
+        "source": { "type": ["string", "null"], "format": "uri" },
+        "artifact_hash": { "type": ["string", "null"], "pattern": "^sha256:[a-f0-9]{64}$" }
+      } } }
+  } },
+  "gate": { "min_severity": 60, "min_confidence": 0.75, "max_review": 8 },
+  "retry": { "max": 1, "on": ["schema_invalid"] },
+  "delivery": { "channel": "review:drafts", "approval_required": true }
+}

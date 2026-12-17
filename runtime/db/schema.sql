@@ -17,3 +17,6 @@ CREATE TABLE IF NOT EXISTS runs(id INTEGER PRIMARY KEY, agent TEXT NOT NULL, at 
 CREATE TABLE IF NOT EXISTS findings(id INTEGER PRIMARY KEY, agent TEXT NOT NULL, run_at TEXT NOT NULL,
   severity INT NOT NULL, confidence REAL NOT NULL, dest TEXT NOT NULL, payload TEXT NOT NULL, verdict TEXT);
 CREATE INDEX IF NOT EXISTS finding_agent_sev ON findings(agent, severity);
+
+CREATE TABLE IF NOT EXISTS published(idempotency_key TEXT PRIMARY KEY, proposal_hash TEXT NOT NULL,
+  channel TEXT NOT NULL, external_id TEXT, rollback TEXT, at TEXT NOT NULL, approved_by TEXT NOT NULL);
