@@ -4,6 +4,7 @@
 .review-queue.jsonl
 .locks/
 .store/
+.gates.json
 *.db
 *.db-wal
 *.db-shm

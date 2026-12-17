@@ -2,6 +2,7 @@ import { admit, settle, effectiveBudget, applySourceShare, applyGroupCap } from 
 import { deliverable } from "./router.mjs";
 import { validate } from "./validate.mjs";
 import { get } from "./artifacts.mjs";
+import { findings } from "./store.mjs";
 import { ADAPTERS } from "./adapters.mjs";
 import { invokeAgent } from "./invoke.mjs";
 
@@ -53,6 +54,8 @@ export async function run(contract, input, invoke = invokeAgent, { dry = false, 
     if (!evidence.ok) log(id, "info", "evidence_fail", { why: evidence.why });
     buckets[dest].push(it);
   }
+
+  for (const [dest, arr] of Object.entries(buckets)) findings.record(id, arr, dest);
 
   const reviewCap = contract.gate.max_review ?? 10;
   const reviewItems = buckets.review.slice(0, reviewCap);

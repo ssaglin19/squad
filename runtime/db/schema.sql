@@ -13,3 +13,7 @@ CREATE TABLE IF NOT EXISTS snapshots(competitor TEXT PRIMARY KEY, payload TEXT N
 CREATE TABLE IF NOT EXISTS reports(kind TEXT NOT NULL, host TEXT NOT NULL, payload TEXT NOT NULL, captured_at TEXT NOT NULL, PRIMARY KEY(kind, host));
 CREATE TABLE IF NOT EXISTS intake(id TEXT PRIMARY KEY, payload TEXT NOT NULL, seen_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS runs(id INTEGER PRIMARY KEY, agent TEXT NOT NULL, at TEXT NOT NULL, est INT, actual INT, outcome TEXT);
+
+CREATE TABLE IF NOT EXISTS findings(id INTEGER PRIMARY KEY, agent TEXT NOT NULL, run_at TEXT NOT NULL,
+  severity INT NOT NULL, confidence REAL NOT NULL, dest TEXT NOT NULL, payload TEXT NOT NULL, verdict TEXT);
+CREATE INDEX IF NOT EXISTS finding_agent_sev ON findings(agent, severity);

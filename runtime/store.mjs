@@ -98,3 +98,20 @@ export const sources = {
     db().prepare(`UPDATE sources SET sample='weekly' WHERE name=? AND runs>=10 AND noisy*1.0/runs>0.9`).run(name);
   },
 };
+
+export const findings = {
+  record(agent, items, dest) {
+    const st = db().prepare("INSERT INTO findings(agent,run_at,severity,confidence,dest,payload) VALUES(?,?,?,?,?,?)");
+    tx((d) => { for (const it of items) st.run(agent, now(), it.severity ?? 0, it.confidence ?? 0, dest, JSON.stringify(it)); });
+  },
+  mark(id, verdict) {
+    db().prepare("UPDATE findings SET verdict=? WHERE id=?").run(verdict, id);
+  },
+  unmarked(agent) {
+    return db().prepare("SELECT id, severity FROM findings WHERE agent=? AND verdict IS NULL ORDER BY severity DESC").all(agent);
+  },
+  distribution(agent) {
+    return db().prepare(`SELECT CAST(severity/10 AS INT)*10 AS band, verdict, COUNT(*) n
+      FROM findings WHERE agent=? AND verdict IS NOT NULL GROUP BY band, verdict ORDER BY band`).all(agent);
+  },
+};
