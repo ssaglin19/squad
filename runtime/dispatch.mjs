@@ -7,6 +7,8 @@ const MAX_PER_DAY = 40;
 
 const jobs = JSON.parse(readFileSync("config/jobs.json", "utf8")).jobs;
 const byId = new Map(jobs.map((j) => [j.id, j]));
+const ENGINES = JSON.parse(readFileSync("config/engines.json", "utf8"));
+export const engineOfContract = (contractId) => ENGINES[contractId] ?? contractId;
 
 export function downstreamOf(engine) {
   return jobs.filter((j) => (j.from ?? []).includes(engine));
@@ -39,12 +41,12 @@ export function finish(id, error = null) {
   db().prepare("UPDATE dispatches SET state=?, error=? WHERE id=?").run(error ? "failed" : "done", error, id);
 }
 
-export function fanOut(engine, items) {
+export function fanOut(engine, items, depth = 0) {
   const targets = downstreamOf(engine);
   let n = 0;
   for (const it of items) {
     const ref = it.artifact_hash ?? it.key ?? JSON.stringify(it).slice(0, 64);
-    for (const t of targets) if (enqueue(t.id, engine, ref, it, (it.__depth ?? 0) + 1).enqueued) n++;
+    for (const t of targets) if (enqueue(t.id, engine, ref, it, depth + 1).enqueued) n++;
   }
   return n;
 }

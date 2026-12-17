@@ -1,0 +1,14 @@
+{
+  "watcher": "watch",
+  "researcher": "watch",
+  "competitor-analyst": "watch",
+  "audit": "audit",
+  "seo": "audit",
+  "pricing-analyst": "estimate",
+  "estimate": "estimate",
+  "gap-analyst": "rank",
+  "rank": "rank",
+  "draft": "draft",
+  "support": "support",
+  "publish": "publish"
+}

@@ -1,6 +1,6 @@
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
-import { enqueue, pending, claim, finish, downstreamOf, fanOut, engineOf } from "./dispatch.mjs";
+import { enqueue, pending, claim, finish, downstreamOf, fanOut, engineOf, engineOfContract } from "./dispatch.mjs";
 import { db } from "./db/index.mjs";
 
 before(() => db().prepare("DELETE FROM dispatches").run());
@@ -37,13 +37,14 @@ test("claim is exclusive", () => {
 test("engineOf resolves hyphenated job ids", () => {
   assert.equal(engineOf("opportunity-research"), "rank");
   assert.equal(engineOf("findability-writer"), "draft");
+  assert.equal(engineOfContract("gap-analyst"), "rank");
 });
 
 test("fanOut propagates depth and stops at the ceiling", () => {
   db().prepare("DELETE FROM dispatches").run();
-  const n = fanOut("audit", [{ key: `k-${nonce}`, __depth: 0 }]);
+  const n = fanOut("audit", [{ key: `k-${nonce}` }], 0);
   assert.ok(n > 0);
   const rows = db().prepare("SELECT depth FROM dispatches").all();
   assert.ok(rows.every((r) => r.depth === 1));
-  assert.equal(fanOut("rank", [{ key: `k2-${nonce}`, __depth: 3 }]), 0);
+  assert.equal(fanOut("rank", [{ key: `k2-${nonce}` }], 3), 0);
 });

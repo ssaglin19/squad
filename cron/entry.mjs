@@ -3,6 +3,7 @@ import { run } from "../runtime/run.mjs";
 import { acquire, release } from "../runtime/lock.mjs";
 import { invoke, assertModels } from "../runtime/invoke.mjs";
 import { reports, snapshots, intake } from "../runtime/store.mjs";
+import { fanOut, engineOfContract } from "../runtime/dispatch.mjs";
 
 const id = process.argv[2];
 const cfg = JSON.parse(readFileSync("config/targets.json", "utf8"));
@@ -62,6 +63,10 @@ try {
       for (const [c, fields] of Object.entries(result.out.snapshot)) snapshots.set(c, fields);
     }
     if (id === "watcher") intake.clear(input.items.map((i) => i.id));
+
+    const items = result.out.findings ?? result.out.items ?? result.out.opportunities ?? result.out.tiers_reported ?? result.out.proposals ?? result.out.flagged ?? [];
+    const fanned = fanOut(engineOfContract(id), items, 0);
+    if (fanned) console.error(JSON.stringify({ agent: id, fanned }));
   }
   if (result.dropped) exitCode = 2;
 } catch (e) {
