@@ -83,7 +83,16 @@ for (const id of readdirSync(ROOT)) {
   const isRank = contract.tier === "rank";
   const isDraft = contract.tier === "draft";
   const isEstimate = contract.tier === "estimate";
-  if (isEstimate) {
+  const isSupport = contract.tier === "support";
+  if (isSupport) {
+    const req = out.required ?? [];
+    if (!req.includes("citations")) bad(id, "support must include citations");
+    if (!req.includes("escalate")) bad(id, "support must include escalate");
+    if (!out.properties?.confidence?.enum) bad(id, "confidence is not an enum");
+    const cit = out.properties?.citations?.items;
+    if (!cit?.required?.includes("doc_id")) bad(id, "citations must carry doc_id");
+    if (contract.delivery?.approval_required !== true) bad(id, "support delivery needs approval");
+  } else if (isEstimate) {
     const req = out.required ?? [];
     if (!req.includes("branch")) bad(id, "estimate must declare branch");
     if (!req.includes("signals")) bad(id, "estimate must include signals");

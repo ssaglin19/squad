@@ -32,3 +32,8 @@ CREATE TABLE IF NOT EXISTS dispatches(id INTEGER PRIMARY KEY, job TEXT NOT NULL,
   state TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL, ran_at TEXT, error TEXT);
 CREATE UNIQUE INDEX IF NOT EXISTS dispatch_dedupe ON dispatches(job, source_ref);
 CREATE INDEX IF NOT EXISTS dispatch_state ON dispatches(state, id);
+
+CREATE TABLE IF NOT EXISTS docs(id TEXT PRIMARY KEY, title TEXT NOT NULL, url TEXT NOT NULL, updated_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS tickets(id TEXT PRIMARY KEY, subject TEXT NOT NULL, body TEXT NOT NULL,
+  channel TEXT NOT NULL, history_count INT NOT NULL DEFAULT 0, received_at TEXT NOT NULL,
+  state TEXT NOT NULL DEFAULT 'pending');

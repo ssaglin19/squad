@@ -1,5 +1,6 @@
 import { orderItems, validateItems } from "./rank.mjs";
 import { aggregate } from "./estimate.mjs";
+import { gateTicket } from "./support.mjs";
 
 export const POSTPROCESS = {
   rank(out, _contract, input) {
@@ -16,6 +17,11 @@ export const POSTPROCESS = {
 
   estimate(out, _contract, input) {
     return aggregate(out, input.job);
+  },
+
+  support(out, _contract, input) {
+    const allowed = new Set((input.docs ?? []).map((d) => d.id));
+    return gateTicket(out, input.ticket, allowed.size ? allowed : null);
   },
 
   draft(out) {

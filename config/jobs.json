@@ -1,5 +1,5 @@
 {
-  "engines": ["watch", "audit", "estimate", "rank", "draft", "publish"],
+  "engines": ["watch", "audit", "estimate", "rank", "draft", "publish", "support"],
   "jobs": [
     { "id": "watcher", "engine": "watch", "fields": ["news", "funding", "personnel", "launch"], "sources": "intake", "cadence": "0 * * * *" },
     { "id": "rivals", "engine": "watch", "fields": ["pricing", "tier", "positioning", "integration", "hiring"], "sources": "competitor_pages", "cadence": "0 5 * * 1-5" },
@@ -33,6 +33,8 @@
     { "id": "designer", "engine": "draft", "asset": "design_brief", "from": ["rank"], "cadence": "on_dispatch" },
     { "id": "ugc", "engine": "draft", "asset": "ugc_brief", "from": ["rank"], "cadence": "on_dispatch" },
 
-    { "id": "publisher", "engine": "publish", "channels": ["blog", "linkedin", "x", "email"], "cadence": "on_approval" }
+    { "id": "publisher", "engine": "publish", "channels": ["blog", "linkedin", "x", "email"], "cadence": "on_approval" },
+
+    { "id": "answer", "engine": "support", "from": [], "cadence": "on_dispatch" }
   ]
 }

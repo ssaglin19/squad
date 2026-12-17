@@ -1,0 +1,29 @@
+{
+  "id": "support", "version": 1, "owner": "support@yourco", "cadence": "on_dispatch",
+  "tier": "support", "model_class": "synthesise", "priority": 1, "trigger": { "type": "dispatch" },
+  "credits": { "per_run_max": 40, "per_day_max": 200 },
+  "governor": { "source_share_max": null, "rate_target_per_day": null, "breaker_over_factor": 2, "breaker_consecutive": 3, "digest_after_silent_days": 5 },
+  "input": { "type": "object", "required": ["ticket"], "properties": {
+    "ticket": { "type": "object" },
+    "docs": { "type": "array", "items": { "type": "object" } }
+  } },
+  "output": { "type": "object", "required": ["ticket_id", "reply", "citations", "escalate", "escalation_reason", "confidence", "severity", "gaps"], "properties": {
+    "ticket_id": { "type": "string" },
+    "reply": { "type": ["string", "null"], "maxLength": 2000 },
+    "citations": { "type": "array", "items": { "type": "object",
+      "required": ["doc_id", "quote"],
+      "properties": {
+        "doc_id": { "type": "string" },
+        "quote": { "type": "string", "maxLength": 300 }
+      } } },
+    "escalate": { "type": "boolean" },
+    "escalation_reason": { "type": ["string", "null"], "maxLength": 200 },
+    "confidence": { "type": "number", "enum": [0.4, 0.5, 0.6, 0.75, 1.0] },
+    "severity": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "gaps": { "type": "array", "items": { "type": "string" } }
+  } },
+  "postprocess": "support",
+  "gate": { "min_severity": 0, "min_confidence": 0.5, "max_review": 10 },
+  "retry": { "max": 1, "on": ["schema_invalid"] },
+  "delivery": { "channel": "review:support", "approval_required": true, "scope": "run" }
+}

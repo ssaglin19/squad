@@ -3,6 +3,7 @@ import { pending, claim, finish, fanOut, engineOf } from "../runtime/dispatch.mj
 import { run } from "../runtime/run.mjs";
 import { invoke, assertModels } from "../runtime/invoke.mjs";
 import { acquire, release } from "../runtime/lock.mjs";
+import { contextFor } from "../runtime/docs.mjs";
 
 assertModels();
 const lock = acquire("dispatch");
@@ -18,7 +19,9 @@ try {
       contract = JSON.parse(readFileSync(`agents/${engineOf(row.job)}/contract.json`, "utf8"));
       agentLock = acquire(contract.id);
       if (!agentLock.ok) { finish(row.id, "agent_locked"); continue; }
-      const result = await run(contract, JSON.parse(row.payload), invoke);
+      const payload = JSON.parse(row.payload);
+      if (contract.id === "support" && payload.ticket && !payload.docs) payload.docs = contextFor(payload.ticket);
+      const result = await run(contract, payload, invoke);
       if (result.dropped) { finish(row.id, "schema_drop"); continue; }
       const out = result.out ?? {};
       const items = out.items ?? out.opportunities ?? [out];
