@@ -80,8 +80,19 @@ for (const id of readdirSync(ROOT)) {
 
   if (nullableWithoutNull(out).length) bad(id, "nullable property missing null in type");
 
+  const isRank = contract.tier === "rank";
   const isDraft = contract.tier === "draft";
-  if (isDraft) {
+  if (isRank) {
+    const req = out.required ?? [];
+    if (!req.includes("citations")) bad(id, "rank must require citations");
+    if (!req.includes("branch")) bad(id, "rank must declare branch");
+    const item = out.properties?.items?.items;
+    if (!item?.required?.includes("from_finding_ids")) bad(id, "rank items must cite findings");
+    const cite = out.properties?.citations?.items;
+    if (!cite?.required?.includes("source")) bad(id, "rank citations must carry source");
+    if (!out.properties?.confidence?.enum) bad(id, "confidence is not an enum");
+    if (contract.delivery?.approval_required !== true) bad(id, "rank must require approval");
+  } else if (isDraft) {
     const req = out.required ?? [];
     if (!req.includes("claims")) bad(id, "draft must require claims");
     const c = out.properties?.claims?.items;
