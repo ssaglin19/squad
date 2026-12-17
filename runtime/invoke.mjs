@@ -1,67 +1,66 @@
 import { readFileSync } from "node:fs";
-import { join, dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const DEFAULT_URL = "https://api.openai.com/v1/chat/completions";
+const BASE = process.env.MODEL_BASE_URL;
+const KEY = process.env.MODEL_API_KEY;
+const MODEL = {
+  extract: process.env.MODEL_EXTRACT,
+  judge: process.env.MODEL_JUDGE,
+  synthesise: process.env.MODEL_SYNTHESISE,
+};
+const TIMEOUT_MS = Number(process.env.MODEL_TIMEOUT_MS ?? 120_000);
+const TRANSPORT_RETRIES = 2;
 
-function extractJson(text) {
-  const trimmed = String(text ?? "").trim();
-  const fenced = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
-  const body = fenced ? fenced[1] : trimmed;
-  return JSON.parse(body);
+export function assertModels() {
+  const missing = Object.entries(MODEL).filter(([, v]) => !v).map(([k]) => `MODEL_${k.toUpperCase()}`);
+  if (!BASE) missing.push("MODEL_BASE_URL");
+  if (!KEY) missing.push("MODEL_API_KEY");
+  if (missing.length) throw new Error(`missing env: ${missing.join(", ")}`);
 }
 
-export function buildMessages(contract, input) {
-  const personaPath = join(ROOT, "agents", contract.id, "persona.md");
-  const persona = readFileSync(personaPath, "utf8");
-  const system = [
-    persona.trim(),
-    "",
-    "## Output contract",
-    "Return one JSON value matching this schema exactly. No prose, no markdown fences.",
-    JSON.stringify(contract.output, null, 2)
-  ].join("\n");
+const stripFences = (s) => s.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "").trim();
 
-  return [
-    { role: "system", content: system },
-    { role: "user", content: `Input:\n${JSON.stringify(input, null, 2)}` }
-  ];
-}
+const RETRYABLE = (status) => status === 429 || status >= 500;
 
-export async function invokeAgent(contract, input, options = {}) {
-  const apiKey = options.apiKey ?? process.env.MODEL_API_KEY ?? process.env.OPENAI_API_KEY;
-  if (!apiKey) throw new Error("invokeAgent requires MODEL_API_KEY or OPENAI_API_KEY");
+export async function invoke(contract, input) {
+  assertModels();
+  const model = MODEL[contract.model_class];
+  if (!model) throw new Error(`no model mapped for class ${contract.model_class}`);
 
-  const url = options.url ?? process.env.MODEL_API_URL ?? DEFAULT_URL;
-  const model = options.model ?? process.env.MODEL_NAME ?? "gpt-4o-mini";
-  const response = await fetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`
-    },
-    body: JSON.stringify({
-      model,
-      messages: buildMessages(contract, input),
-      temperature: 0,
-      response_format: { type: "json_object" }
-    })
-  });
+  const persona = readFileSync(`agents/${contract.id}/persona.md`, "utf8");
+  const body = {
+    model,
+    temperature: 0.2,
+    response_format: { type: "json_object" },
+    messages: [
+      { role: "system", content: `${persona}\n\nRespond with JSON only, matching this schema exactly:\n${JSON.stringify(contract.output)}` },
+      { role: "user", content: JSON.stringify(input) },
+    ],
+  };
 
-  if (!response.ok) {
-    const detail = await response.text().catch(() => "");
-    throw new Error(`invokeAgent HTTP ${response.status}: ${detail.slice(0, 300)}`);
+  let lastErr;
+  for (let attempt = 0; attempt <= TRANSPORT_RETRIES; attempt++) {
+    if (attempt) await new Promise((r) => setTimeout(r, attempt === 1 ? 1000 : 4000));
+    let res;
+    try {
+      res = await fetch(`${BASE}/chat/completions`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${KEY}` },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+    } catch (e) { lastErr = e; continue; }
+
+    if (!res.ok) {
+      lastErr = new Error(`http ${res.status}: ${(await res.text()).slice(0, 200)}`);
+      if (RETRYABLE(res.status)) continue;
+      throw lastErr;
+    }
+
+    const json = await res.json();
+    const text = json.choices?.[0]?.message?.content ?? "";
+    return { data: JSON.parse(stripFences(text)), tokens: json.usage?.total_tokens ?? null };
   }
-
-  const payload = await response.json();
-  const content = payload.choices?.[0]?.message?.content;
-  if (!content) throw new Error("invokeAgent: response contained no message content");
-  return extractJson(content);
+  throw lastErr;
 }
 
-export function makeInvoke(options = {}) {
-  return (contract, input) => invokeAgent(contract, input, options);
-}
-
-export const invoke = invokeAgent;
+export const invokeAgent = invoke;

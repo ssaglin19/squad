@@ -19,13 +19,17 @@ export async function run(contract, input, invoke = invokeAgent, { dry = false, 
 
   let out, errs = [];
   const attempts = (contract.retry?.max ?? 0) + 1;
+  let tokens = null;
   for (let i = 1; i <= attempts; i++) {
-    out = await invoke(contract, input);
+    const res = await invoke(contract, input);
+    out = res.data ?? res;
+    tokens = res.tokens ?? null;
     errs = validate(out, contract.output);
     if (!errs.length) break;
     log(id, "warn", "schema_invalid", { attempt: i, errs: errs.slice(0, 5) });
   }
-  const actual = Math.ceil(JSON.stringify(out ?? "").length / 4) * ({ extract: 1, judge: 3, synthesise: 8 }[contract.model_class]);
+  const fallback = Math.ceil(JSON.stringify(out ?? "").length / 4) * ({ extract: 1, judge: 3, synthesise: 8 }[contract.model_class]);
+  const actual = tokens ?? fallback;
   if (!dry) settle(contract, a.est, actual);
 
   if (errs.length) { log(id, "error", "dropped:schema", { errs: errs.slice(0, 5) }); return { dropped: "schema_invalid", errs }; }

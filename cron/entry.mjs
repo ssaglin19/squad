@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { run } from "../runtime/run.mjs";
 import { acquire, release } from "../runtime/lock.mjs";
-import { invoke } from "../runtime/invoke.mjs";
+import { invoke, assertModels } from "../runtime/invoke.mjs";
 import { reports, snapshots, intake } from "../runtime/store.mjs";
 
 const id = process.argv[2];
@@ -40,6 +40,7 @@ const BUILD = {
 
 if (!BUILD[id]) { console.error(`unknown agent: ${id}`); process.exit(1); }
 
+assertModels();
 const lock = acquire(id);
 if (!lock.ok) { console.log(JSON.stringify({ agent: id, skipped: "locked", since: lock.held.at })); process.exit(0); }
 
