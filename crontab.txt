@@ -6,3 +6,4 @@
 0  8   * * 1    node cron/entry.mjs pricing-analyst
 0  9   1 * *    node cron/entry.mjs gap-analyst
 0  *   * * *    node cron/entry.mjs watcher
+*/5 * * * *    node cron/dispatch.mjs
