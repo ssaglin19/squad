@@ -21,3 +21,8 @@ CREATE INDEX IF NOT EXISTS finding_agent_sev ON findings(agent, severity);
 CREATE TABLE IF NOT EXISTS published(idempotency_key TEXT PRIMARY KEY, proposal_hash TEXT NOT NULL,
   channel TEXT NOT NULL, adapter TEXT NOT NULL DEFAULT 'file', state TEXT NOT NULL DEFAULT 'pending',
   external_id TEXT, rollback TEXT, at TEXT NOT NULL, approved_by TEXT NOT NULL);
+
+CREATE TABLE IF NOT EXISTS reviews(id INTEGER PRIMARY KEY, proposal_hash TEXT NOT NULL, channel TEXT NOT NULL,
+  proposal TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'pending', enqueued_at TEXT NOT NULL,
+  decided_by TEXT, decided_at TEXT, reject_reason TEXT, published_key TEXT, last_error TEXT);
+CREATE INDEX IF NOT EXISTS review_state ON reviews(state);

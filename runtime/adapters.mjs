@@ -2,7 +2,7 @@ import { appendFileSync, writeFileSync, readFileSync, existsSync, mkdirSync } fr
 import { createHash } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { enqueueReview } from "./review.mjs";
+import { enqueue } from "./review.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OUTBOX = join(ROOT, ".outbox");
@@ -75,7 +75,8 @@ export const ADAPTERS = {
   },
 
   async review(items, meta = {}) {
-    enqueueReview(items, meta);
+    const channel = meta.contract?.delivery?.channel?.split(":")[1] ?? "default";
+    for (const it of items) enqueue(it, channel);
     return items.length;
   }
 };
